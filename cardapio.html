@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#C8231F">
+<title>Cardápio · Hot Doogs</title>
+<link rel="icon" type="image/png" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: capa da loja → barra de filtros → abas de categoria fixas → cartões com foto à direita (como no iFood). */
+:root {
+  --marca: #C8231F; --marca-forte: #8E1712; --marca-suave: #FFEFB8;
+  --fundo: #FFFBEA; --cartao: #FFFFFF; --tinta: #24190E; --suave: #6B5A3C; --linha: #F0E2B6;
+  --verde: #1F7A48; --verde-suave: #E3F3EA; --amarelo: #8A5A00; --amarelo-suave: #FFF2D2; --vermelho: #B42318; --vermelho-suave: #FDECEA;
+  --f-titulo: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --f-texto: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --raio: 14px; color-scheme: light;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 15px/1.45 var(--f-texto); }
+h1, h2, h3 { font-family: var(--f-titulo); font-weight: 600; margin: 0; line-height: 1.15; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.envolve { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Capa */
+.capa { background: linear-gradient(135deg, var(--marca), var(--marca-forte)); color: #fff; padding-top: env(safe-area-inset-top, 0px); }
+.capa .envolve { padding-block: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+.capa-linha { display: flex; align-items: center; gap: 14px; }
+.capa img { width: 64px; height: 64px; border-radius: 50%; background: #fff; object-fit: contain; padding: 4px; flex: none; }
+.capa h1 { font-size: 1.5rem; }
+.capa small { display: block; opacity: .85; font-weight: 700; font-size: .85rem; }
+.capa .sair { margin-left: auto; background: rgba(255,255,255,.16); color: #fff; border: 1.5px solid rgba(255,255,255,.5); border-radius: 9px; padding: 5px 12px; font-weight: 800; font-size: .85rem; white-space: nowrap; }
+.lojas { display: flex; gap: 6px; flex-wrap: wrap; }
+.lojas button { border: 1.5px solid rgba(255,255,255,.55); background: transparent; color: #fff; border-radius: 99px; padding: 6px 14px; font-weight: 800; font-size: .88rem; }
+.lojas button[aria-pressed="true"] { background: #fff; color: var(--marca-forte); border-color: #fff; }
+
+/* Barra de ferramentas */
+.barra { background: var(--cartao); border-bottom: 1px solid var(--linha); }
+.barra .envolve { padding-block: 12px; display: flex; flex-direction: column; gap: 10px; }
+.busca { width: 100%; border: 1.5px solid var(--linha); border-radius: 10px; padding: 9px 12px; background: var(--fundo); min-height: 42px; }
+.busca:focus { outline: none; border-color: var(--marca); }
+.controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.grupo { display: inline-flex; flex-wrap: wrap; max-width: 100%; background: var(--fundo); border: 1px solid var(--linha); border-radius: 10px; padding: 3px; gap: 2px; }
+.grupo button { border: 0; background: transparent; border-radius: 7px; padding: 6px 10px; font-weight: 800; font-size: .82rem; color: var(--suave); white-space: nowrap; }
+.grupo button[aria-pressed="true"] { background: var(--cartao); color: var(--marca-forte); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.btn { border: 0; border-radius: 9px; padding: 8px 14px; font-weight: 800; min-height: 40px; background: var(--marca); color: #fff; }
+.btn.sec { background: var(--cartao); color: var(--tinta); border: 1.5px solid var(--linha); }
+.btn.perigo { background: transparent; color: var(--vermelho); border: 1.5px solid var(--vermelho-suave); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.peq { min-height: 34px; padding: 5px 10px; font-size: .85rem; }
+
+/* Abas de categoria */
+.abas { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--cartao); border-bottom: 1px solid var(--linha); }
+.abas .envolve { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-block: 6px; }
+.abas button { border: 0; background: transparent; padding: 8px 12px; font-weight: 800; color: var(--suave); border-radius: 8px; white-space: nowrap; }
+.abas button.ativa { color: var(--marca-forte); background: var(--marca-suave); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--cartao); }
+
+main .envolve { padding-block: 16px 60px; display: flex; flex-direction: column; gap: 22px; }
+.aviso { border-radius: 12px; padding: 12px 14px; font-weight: 700; background: var(--amarelo-suave); color: var(--amarelo); }
+.aviso.erro { background: var(--vermelho-suave); color: var(--vermelho); }
+.aviso .btn { margin-top: 8px; }
+section.cat { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 70px; }
+section.cat > h2 { font-size: 1.2rem; }
+section.cat > h2 small { font-family: var(--f-texto); font-size: .8rem; color: var(--suave); font-weight: 700; margin-left: 6px; }
+.lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .lista { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cartão de produto */
+.prod { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; width: 100%; }
+.prod:hover { border-color: var(--marca); }
+.prod.pausado { opacity: .62; }
+.prod .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.prod .nome { font-weight: 800; line-height: 1.25; }
+.prod .rank { color: var(--marca); font-family: var(--f-titulo); margin-right: 4px; }
+.prod .preco { font-weight: 800; }
+.prod .preco s { color: var(--suave); font-weight: 600; font-size: .85rem; margin-left: 6px; }
+.prod .preco .tag-cat { margin-left: 6px; }
+.prod .contas { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .82rem; color: var(--suave); font-weight: 700; }
+.prod .contas b { color: var(--tinta); }
+.foto { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; background: var(--marca-suave); display: grid; place-items: center; color: var(--marca); font-family: var(--f-titulo); font-size: 1.6rem; overflow: hidden; }
+.pill { display: inline-block; border-radius: 99px; padding: 1px 9px; font-weight: 800; font-size: .8rem; }
+.pill.verde { background: var(--verde-suave); color: var(--verde); }
+.pill.amarelo { background: var(--amarelo-suave); color: var(--amarelo); }
+.pill.vermelho { background: var(--vermelho-suave); color: var(--vermelho); }
+.pill.cinza { background: var(--fundo); color: var(--suave); border: 1px solid var(--linha); }
+.tag-cat { display: inline-block; font-size: .72rem; font-weight: 800; color: var(--suave); background: var(--fundo); border: 1px solid var(--linha); border-radius: 6px; padding: 0 6px; }
+.vazio { text-align: center; color: var(--suave); padding: 30px 10px; }
+
+/* Diálogo */
+dialog { border: 0; border-radius: 18px; padding: 0; width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--cartao); color: var(--tinta); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(30, 10, 10, .5); }
+.dlg { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-cab { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.dlg-cab h2 { font-size: 1.25rem; }
+.fechar { border: 0; background: var(--fundo); border-radius: 50%; width: 36px; height: 36px; font-size: 1.1rem; flex: none; }
+.conta { width: 100%; border-collapse: collapse; }
+.conta td { padding: 6px 0; border-bottom: 1px dashed var(--linha); }
+.conta td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.conta tr.total td { border-bottom: 0; border-top: 2px solid var(--tinta); font-weight: 800; font-size: 1.05rem; }
+.conta .suave { color: var(--suave); font-weight: 600; font-size: .85rem; }
+.destaque { border-radius: 10px; padding: 10px 12px; font-weight: 800; display: flex; justify-content: space-between; gap: 10px; }
+.destaque.bom { background: var(--verde-suave); color: var(--verde); }
+.destaque.ruim { background: var(--vermelho-suave); color: var(--vermelho); }
+.bloco { border: 1px solid var(--linha); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.bloco h3 { font-size: 1rem; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+label.c { display: flex; flex-direction: column; gap: 4px; font-weight: 800; font-size: .82rem; min-width: 0; }
+label.c input, label.c select, label.c textarea { border: 1.5px solid var(--linha); border-radius: 9px; padding: 8px 10px; background: var(--fundo); min-height: 40px; width: 100%; font-weight: 600; }
+label.c input:focus, label.c select:focus, label.c textarea:focus { outline: none; border-color: var(--marca); }
+.dica { color: var(--suave); font-size: .85rem; margin: 0; }
+.hist { font-size: .82rem; color: var(--suave); display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
+.hist b { color: var(--tinta); }
+.acoes { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; font-size: .88rem; }
+.ficha { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.ficha th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); padding: 4px 4px; border-bottom: 1px solid var(--linha); }
+.ficha td { padding: 4px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+.ficha td.r, .ficha th.r { text-align: right; }
+.ficha input { width: 100%; min-width: 220px; border: 1.5px solid var(--linha); border-radius: 8px; padding: 6px 8px; background: var(--fundo); min-height: 36px; font-weight: 600; }
+.ficha input:focus { outline: none; border-color: var(--marca); }
+.ficha input.qtd { width: 76px; min-width: 0; text-align: right; }
+.ficha input.preco-ins { width: 84px; min-width: 0; text-align: right; }
+.ficha .tot td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--tinta); }
+.tabela-rolar { overflow-x: auto; }
+.conta-edit { white-space: nowrap; }
+.sugestoes .novo-ins { color: var(--marca-forte); background: var(--marca-suave); }
+.form-novo { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sugestoes .form-novo .acoes { justify-content: flex-end; }
+.sugestoes .form-novo button.btn { display: inline-block; width: auto; min-height: 40px; padding: 8px 14px; border-bottom: 0; font-size: .9rem; }
+.sugestoes .form-novo button.btn:not(.sec) { background: var(--marca); color: #fff; }
+.sugestoes .form-novo button.btn.sec { background: var(--cartao); border: 1.5px solid var(--linha); }
+.conta-input { width: 72px; text-align: right; border: 1.5px dashed var(--marca); border-radius: 7px; padding: 3px 6px; font-weight: 800; background: var(--marca-suave); color: var(--tinta); }
+.conta-input:focus { outline: none; border-style: solid; background: var(--cartao); }
+.btn-link { border: 0; background: none; padding: 0; color: var(--marca-forte); font-weight: 800; text-decoration: underline; cursor: pointer; font-size: inherit; }
+.escolha { position: relative; }
+.sugestoes { position: fixed; z-index: 80; background: var(--cartao); border: 1.5px solid var(--marca); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.22); overflow-y: auto; }
+.sugestoes button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 12px 14px; font-weight: 700; font-size: .95rem; border-bottom: 1px solid var(--linha); min-height: 44px; }
+.sugestoes button:hover, .sugestoes button:focus { background: var(--marca-suave); outline: none; }
+.sugestoes button small { color: var(--suave); font-weight: 600; margin-left: 6px; }
+.sugestoes .nada { padding: 9px 10px; color: var(--suave); font-size: .85rem; }
+@media (max-width: 560px) {
+  .ficha thead { display: none; }
+  .ficha tr[data-i], .ficha tr[data-id], .ficha tr#i-novo { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+  .ficha tr[data-i] td, .ficha tr[data-id] td, .ficha tr#i-novo td { border: 0; padding: 0; }
+  .ficha tr[data-i] td:first-child, .ficha tr[data-id] td:first-child, .ficha tr#i-novo td:first-child { grid-column: 1 / -1; }
+  .ficha input { min-width: 0; }
+  .ficha tr.tot { display: flex; justify-content: space-between; padding-top: 6px; }
+  .ficha tr.tot td { border: 0; }
+}
+.mini { border: 0; background: none; color: var(--suave); font-weight: 800; padding: 6px; min-height: 34px; }
+.mini:hover { color: var(--vermelho); }
+.tag-ficha { display: inline-block; font-size: .7rem; font-weight: 800; color: var(--verde); background: var(--verde-suave); border-radius: 6px; padding: 0 6px; }
+.login { max-width: 400px; margin: 30px auto; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--tinta); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 800; z-index: 60; max-width: calc(100% - 32px); }
+.toast.erro { background: var(--vermelho); }
+.carregando { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira .7s linear infinite; vertical-align: -2px; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .carregando { animation: none; } }
+</style>
+</head>
+<body>
+<header class="capa">
+  <div class="envolve">
+    <div class="capa-linha">
+      <img src="img/logo.png" alt="Hot Doogs">
+      <div><small>Cardápio do iFood</small><h1 id="titulo-loja">Hot Doogs</h1></div>
+      <button class="sair" id="btn-sair" type="button" hidden>Sair</button>
+    </div>
+    <div class="lojas" id="lojas" role="group" aria-label="Loja"></div>
+  </div>
+</header>
+
+<div class="barra" id="barra" hidden>
+  <div class="envolve">
+    <input class="busca" id="busca" type="search" placeholder="Buscar produto…" aria-label="Buscar produto">
+    <div class="controles">
+      <div class="grupo" role="group" aria-label="Cenário" id="cenarios"></div>
+      <div class="grupo" role="group" aria-label="Mostrar">
+        <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filtro="ativos" aria-pressed="false">Ativos</button>
+        <button type="button" data-filtro="pausados" aria-pressed="false">Pausados</button>
+      </div>
+      <div class="grupo" role="group" aria-label="Ordem">
+        <button type="button" data-ordem="cardapio" aria-pressed="true">Ordem do cardápio</button>
+        <button type="button" data-ordem="maior" aria-pressed="false">Maior margem</button>
+        <button type="button" data-ordem="menor" aria-pressed="false">Menor margem</button>
+      </div>
+      <button class="btn sec peq" id="btn-taxas" type="button">Taxas do iFood</button>
+      <button class="btn sec peq" id="btn-insumos" type="button">Insumos</button>
+      <button class="btn sec peq" id="btn-novo" type="button">+ Produto</button>
+    </div>
+  </div>
+</div>
+<nav class="abas" id="abas" hidden aria-label="Categorias"><div class="envolve" id="abas-lista"></div></nav>
+
+<main><div class="envolve" id="conteudo"><div class="vazio"><span class="carregando"></span> Carregando…</div></div></main>
+
+<dialog id="dlg"><div class="dlg" id="dlg-corpo"></div></dialog>
+
+<script>
+(function () {
+  'use strict';
+  // ---------- Conexão (o mesmo login do Painel DRE) ----------
+  const URL_API = '';
+  const CHAVE_LOGIN = 'hotdoogs-painel-login-v1';
+  const CHAVE_PREF = 'hotdoogs-cardapio-pref-v1';
+  let login = null;
+  try { login = JSON.parse(localStorage.getItem(CHAVE_LOGIN)); } catch (e) { login = null; }
+  const $ = (id) => document.getElementById(id);
+  const conteudo = $('conteudo');
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const R = (v) => v == null || !isFinite(v) ? '–' : brl.format(v);
+  const P = (v) => v == null || !isFinite(v) ? '–' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  // Números no formato brasileiro: "39,90", "1.234,50", "R$ 3,50", "3.5".
+  function lerNumero(t) {
+    let s = String(t == null ? '' : t).replace(/R\$\s?|%/g, '').trim();
+    if (!s) return null;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  const paraCampo = (n, casas) => n == null || n === '' ? '' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: casas == null ? 2 : 0, maximumFractionDigits: casas == null ? 4 : casas, useGrouping: false });
+
+  function toast(msg, erro) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (erro ? ' erro' : ''); t.textContent = msg; t.setAttribute('role', 'status');
+    document.body.append(t); setTimeout(() => t.remove(), erro ? 6000 : 2500);
+  }
+  async function postar(corpo) {
+    if (!URL_API) throw new Error('O endereço do painel ainda não foi configurado nesta página.');
+    let r;
+    try { r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) }); }
+    catch (e) { throw new Error('O Google não respondeu. Se a internet está ok, falta liberar a implantação do painel para "Qualquer pessoa".'); }
+    try { return await r.json(); } catch (e) { throw new Error('O painel respondeu de um jeito inesperado (HTTP ' + r.status + ').'); }
+  }
+  async function chamar(fn, ...args) {
+    const j = await postar({ fn, args, token: login && login.token });
+    if (!j.ok) {
+      if (/^LOGIN/.test(j.erro || '')) sair(j.erro.replace(/^LOGIN:\s*/, ''));
+      throw new Error(j.erro || 'Erro');
+    }
+    return j.resultado;
+  }
+  function sair(msg) {
+    login = null;
+    try { localStorage.removeItem(CHAVE_LOGIN); } catch (e) { /* sem armazenamento */ }
+    telaLogin(msg || '');
+  }
+  function telaLogin(msg) {
+    ['barra', 'abas', 'btn-sair'].forEach((id) => { $(id).hidden = true; });
+    $('lojas').replaceChildren();
+    conteudo.innerHTML = `<form class="login" id="form-login">
+      <h2>Entrar</h2>
+      <p class="dica">Use o mesmo usuário e senha do Painel DRE. Só quem tem Acesso total vê o cardápio com custos.</p>
+      ${msg ? `<p class="aviso erro">${esc(msg)}</p>` : ''}
+      <label class="c">Usuário<input id="l-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label class="c">Senha<input id="l-senha" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="l-entrar" type="submit">Entrar</button>
+    </form>`;
+    $('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = $('l-entrar'); b.disabled = true; b.innerHTML = '<span class="carregando"></span> Entrando…';
+      try {
+        const j = await postar({ acao: 'login', usuario: $('l-usuario').value, senha: $('l-senha').value });
+        if (!j.ok) throw new Error(j.erro || 'Não foi possível entrar.');
+        login = j.resultado;
+        try { localStorage.setItem(CHAVE_LOGIN, JSON.stringify(login)); } catch (err) { /* só nesta aba */ }
+        location.reload();
+      } catch (err) { toast(err.message, true); b.disabled = false; b.textContent = 'Entrar'; }
+    });
+  }
+
+  // ---------- Estado ----------
+  let itens = [];
+  let cfg = null;
+  let insumos = [];   // { id, nome, unidade, preco }
+  let fichas = [];    // { loja, produto, insumo, qtd }
+  const fichaDe = (it) => fichas.filter((f) => f.loja === it.loja && f.produto === it.produto);
+  const insumo = (id) => insumos.find((x) => x.id === id);
+  const UNIDADES = { KG: 'kg', UN: 'un', L: 'L', G: 'g', ML: 'mL' };
+  let pref = { loja: '', cenario: 'atual', filtro: 'todos', ordem: 'cardapio' };
+  try { pref = Object.assign(pref, JSON.parse(localStorage.getItem(CHAVE_PREF)) || {}); } catch (e) { /* padrão */ }
+  let busca = '';
+  const guardarPref = () => { try { localStorage.setItem(CHAVE_PREF, JSON.stringify(pref)); } catch (e) { /* ok */ } };
+  const lojas = () => [...new Set(itens.map((x) => x.loja))].sort();
+  const CENARIOS = () => [['atual', 'Contrato atual']].concat(cfg && cfg.novo && cfg.novo.ativo ? [['novo', 'Novo contrato']] : []).concat([['digital', 'Cardápio digital']]);
+
+  // ---------- As contas ----------
+  // t = comissão + cartão + antecipação; f = comissão flexível por pedido; e = entrega grátis por pedido.
+  // Itens das categorias "sem valor por pedido" (bebidas, adicionais…) não pagam f nem e.
+  // Produto marcado "sem entrega grátis" (ex.: vendido na Hits do iFood) não desconta a entrega.
+  function taxas(cen, cat, it) {
+    if (!cfg) return null;
+    const c = cen === 'novo' ? cfg.novo : cfg.atual;
+    if (!c) return null;
+    const sem = (cfg.semPorPedido || []).includes(cat);
+    const semEntrega = !!(it && it.semEntrega);
+    return { t: ((c.comissao || 0) + (cfg.cartao || 0) + (cfg.antecipacao || 0)) / 100, com: (c.comissao || 0) / 100,
+      f: sem ? 0 : (c.flex || 0), e: sem || semEntrega ? 0 : (c.entrega || 0), sem, semEntrega };
+  }
+  const baseDigital = () => (cfg && cfg.novo && cfg.novo.ativo ? 'novo' : 'atual');
+  function precoDigital(p, cat) { const x = taxas(baseDigital(), cat, null); return x ? Math.round((p * (1 - x.t) - x.f) * 100) / 100 : null; }
+  // Lucro e margem de um produto num cenário, a um preço p (no digital, p já é o preço digital).
+  // Embalagem: o valor digitado no produto ou, se vazio, o padrão das taxas.
+  const embalagemPadrao = () => (cfg && cfg.embalagem != null ? cfg.embalagem : 1);
+  const embalagemDe = (it) => (it.embalagem != null ? it.embalagem : embalagemPadrao());
+  // Desconto da loja (R$): sai do preço antes da taxa (o cliente paga p − desconto). Não vale no cardápio digital.
+  function calcular(it, cen, p) {
+    const c = it.cmv, emb = embalagemDe(it);
+    if (p == null) p = cen === 'digital' ? precoDigital(it.preco, it.categoria) : it.preco;
+    const d = cen === 'digital' ? 0 : (it.desconto || 0);
+    const pc = p == null ? null : p - d;
+    if (p == null || c == null) return { p, pc, lucro: null, margem: null };
+    if (cen === 'digital') { const l = p - c - emb; return { p, pc, lucro: l, margem: p ? l / p : null }; }
+    const x = taxas(cen, it.categoria, it);
+    if (!x) return { p, pc, lucro: null, margem: null };
+    const l = pc * (1 - x.t) - x.f - x.e - c - emb;
+    return { p, pc, lucro: l, margem: pc ? l / pc : null };
+  }
+  const corMargem = (m) => m == null ? 'cinza' : m >= 0.25 ? 'verde' : m >= 0.10 ? 'amarelo' : 'vermelho';
+
+  // ---------- Tela principal ----------
+  function desenhar() {
+    const ls = lojas();
+    if (!ls.includes(pref.loja)) pref.loja = ls[0] || '';
+    if (!CENARIOS().some((c) => c[0] === pref.cenario)) pref.cenario = 'atual';
+    $('titulo-loja').textContent = pref.loja || 'Hot Doogs';
+    const lj = $('lojas'); lj.replaceChildren();
+    ls.forEach((l) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.setAttribute('aria-pressed', String(l === pref.loja)); b.onclick = () => { pref.loja = l; guardarPref(); desenhar(); window.scrollTo(0, 0); }; lj.append(b); });
+    const cn = $('cenarios'); cn.replaceChildren();
+    CENARIOS().forEach(([id, nome]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nome; b.setAttribute('aria-pressed', String(id === pref.cenario)); b.onclick = () => { pref.cenario = id; guardarPref(); desenhar(); }; cn.append(b); });
+    document.querySelectorAll('[data-filtro]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtro === pref.filtro)));
+    document.querySelectorAll('[data-ordem]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ordem === pref.ordem)));
+
+    let vis = itens.filter((x) => x.loja === pref.loja);
+    const total = vis.length, pausados = vis.filter((x) => x.status === 'Pausado').length;
+    if (pref.filtro === 'ativos') vis = vis.filter((x) => x.status !== 'Pausado');
+    if (pref.filtro === 'pausados') vis = vis.filter((x) => x.status === 'Pausado');
+    if (busca) vis = vis.filter((x) => (x.produto + ' ' + x.categoria).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(busca));
+    const calc = new Map(vis.map((x) => [x, calcular(x, pref.cenario)]));
+
+    let html = '';
+    if (!cfg) html += `<div class="aviso">Cadastre as taxas do seu contrato com o iFood para ver o lucro e a margem. Até lá, aparecem só o CMV e o CMV % de cada produto.<br><button class="btn peq" type="button" data-abrir-taxas>Cadastrar taxas</button></div>`;
+    const semFicha = itens.filter((x) => x.loja === pref.loja && x.cmv == null).length;
+    html += `<p class="dica">${total} produtos · ${pausados} pausados${semFicha ? ` · <b>${semFicha} sem ficha (sem CMV)</b>` : ''}</p>`;
+
+    const abas = $('abas-lista'); abas.replaceChildren();
+    if (pref.ordem === 'cardapio') {
+      const cats = [];
+      vis.slice().sort((a, b) => (a.ordem || 999) - (b.ordem || 999)).forEach((x) => { if (!cats.includes(x.categoria)) cats.push(x.categoria); });
+      const ordemCats = ['Marmitas', 'Lanches', 'Pizzas', 'Pastéis', 'Combos', 'Porções', 'Bebidas', 'Sobremesas', 'Adicionais'];
+      cats.sort((a, b) => ((ordemCats.indexOf(a) + 1) || 99) - ((ordemCats.indexOf(b) + 1) || 99) || a.localeCompare(b));
+      cats.forEach((cat, i) => {
+        const daCat = vis.filter((x) => x.categoria === cat).sort((a, b) => (a.ordem || 999) - (b.ordem || 999) || a.produto.localeCompare(b.produto));
+        html += `<section class="cat" id="cat-${i}"><h2>${esc(cat || 'Sem categoria')}<small>${daCat.length}</small></h2><div class="lista">${daCat.map((x) => cartao(x, calc.get(x))).join('')}</div></section>`;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = cat || 'Sem categoria';
+        b.onclick = () => document.getElementById('cat-' + i).scrollIntoView({ behavior: 'smooth' });
+        abas.append(b);
+      });
+      $('abas').hidden = !cats.length;
+    } else {
+      // Ranking único pela margem do cenário; produtos sem CMV num bloco separado no fim.
+      const com = vis.filter((x) => calc.get(x).margem != null).sort((a, b) => (calc.get(b).margem - calc.get(a).margem) * (pref.ordem === 'maior' ? 1 : -1));
+      const sem = vis.filter((x) => calc.get(x).margem == null);
+      html += `<section class="cat"><h2>${pref.ordem === 'maior' ? 'Da maior para a menor margem' : 'Da menor para a maior margem'}<small>${com.length}</small></h2><div class="lista">${com.map((x, i) => cartao(x, calc.get(x), i + 1)).join('')}</div></section>`;
+      if (sem.length) html += `<section class="cat"><h2>${cfg ? 'Sem ficha (sem CMV)' : 'Sem margem calculada'}<small>${sem.length}</small></h2><div class="lista">${sem.map((x) => cartao(x, calc.get(x))).join('')}</div></section>`;
+      $('abas').hidden = true;
+    }
+    if (!vis.length) html += '<div class="vazio">Nenhum produto neste filtro.</div>';
+    conteudo.innerHTML = html;
+    conteudo.querySelectorAll('[data-prod]').forEach((b) => { b.onclick = () => abrirProduto(itens.find((x) => x.loja === pref.loja && x.produto === b.dataset.prod)); });
+    const at = conteudo.querySelector('[data-abrir-taxas]'); if (at) at.onclick = abrirTaxas;
+  }
+
+  function cartao(x, r, pos) {
+    const iniciais = x.produto.replace(/[^A-Za-zÀ-ú ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+    const cmvPct = x.cmv != null && x.preco ? x.cmv / x.preco : null;
+    let contas;
+    if (x.cmv == null) contas = '<span class="pill cinza">sem ficha</span>';
+    else if (r.margem == null) contas = `<span>CMV <b>${R(x.cmv)}</b></span><span>CMV % <b>${P(cmvPct)}</b></span>`;
+    else contas = `<span>CMV <b>${R(x.cmv)}</b></span><span>Lucro <b>${R(r.lucro)}</b></span><span class="pill ${corMargem(r.margem)}">${P(r.margem)}</span>`;
+    const precoMostrado = pref.cenario === 'digital' && r.p != null ? r.p : x.preco;
+    return `<button type="button" class="prod${x.status === 'Pausado' ? ' pausado' : ''}" data-prod="${esc(x.produto)}">
+      <div class="info">
+        <span class="nome">${pos ? `<span class="rank">${pos}º</span>` : ''}${esc(x.produto)}${fichaDe(x).length ? ' <span class="tag-ficha">ficha técnica</span>' : ''}</span>
+        <span class="preco num">${R(precoMostrado)}${x.precoDe && pref.cenario !== 'digital' ? `<s>${R(x.precoDe)}</s>` : ''}${pos ? ` <span class="tag-cat">${esc(x.categoria)}</span>` : ''}${x.status === 'Pausado' ? ' <span class="pill cinza">pausado</span>' : ''}</span>
+        ${x.desconto && pref.cenario !== 'digital' ? `<span class="contas num">Cliente paga <b>${R(x.preco - x.desconto)}</b> (desconto da loja ${R(x.desconto)})${x.semEntrega ? ' · sem entrega grátis' : ''}</span>` : x.semEntrega && pref.cenario !== 'digital' ? '<span class="contas">sem entrega grátis</span>' : ''}
+        <span class="contas num">${contas}</span>
+      </div>
+      ${x.foto ? `<img class="foto" src="${esc(x.foto)}" alt="" loading="lazy">` : `<span class="foto" aria-hidden="true">${esc(iniciais)}</span>`}
+    </button>`;
+  }
+
+  // ---------- Detalhe do produto ----------
+  const dlg = $('dlg'), corpo = $('dlg-corpo');
+  function linhasConta(it, cen, p) {
+    const r = calcular(it, cen, p);
+    if (cen === 'digital') {
+      return `<table class="conta"><tbody>
+        <tr><td>Preço no cardápio digital <span class="suave">(iFood sem as taxas do ${baseDigital() === 'novo' ? 'novo contrato' : 'contrato atual'})</span></td><td>${R(r.p)}</td></tr>
+        <tr><td>CMV</td><td>− ${R(it.cmv)}</td></tr>
+        <tr><td>Embalagem <span class="suave">${it.embalagem != null ? '(deste produto)' : '(padrão: toque no valor para mudar)'}</span></td><td><label class="conta-edit">− R$ <input class="conta-input num" data-emb inputmode="decimal" value="${esc(paraCampo(embalagemDe(it)))}" aria-label="Embalagem deste produto (R$)"></label></td></tr>
+        <tr><td class="suave" colspan="2">A entrega é cobrada do cliente, não desconta.</td></tr>
+        <tr class="total"><td>Lucro líquido</td><td>${R(r.lucro)}</td></tr>
+        <tr><td>Margem</td><td><span class="pill ${corMargem(r.margem)}">${P(r.margem)}</span></td></tr></tbody></table>`;
+    }
+    const x = taxas(cen, it.categoria, it);
+    if (!x) return `<p class="aviso">Cadastre as taxas do iFood para ver a conta. CMV: ${R(it.cmv)}${it.preco ? ' (' + P(it.cmv / it.preco) + ' do preço)' : ''}.</p>`;
+    return `<table class="conta"><tbody>
+      <tr><td>Preço de venda</td><td>${R(r.p)}</td></tr>
+      ${it.desconto ? `<tr><td>Desconto da loja <span class="suave">(o cliente paga ${R(r.pc)})</span></td><td>− ${R(it.desconto)}</td></tr>` : ''}
+      <tr><td>Taxa percentual <span class="suave">(${P(x.t)} sobre ${R(r.pc)}: comissão + cartão + antecipação)</span></td><td>− ${R(r.pc * x.t)}</td></tr>
+      <tr><td>Comissão flexível <span class="suave">${x.sem ? '(não paga: vai sempre com outro pedido)' : '(por pedido)'}</span></td><td>${x.f ? '− ' + R(x.f) : '—'}</td></tr>
+      <tr><td>Entrega grátis <span class="suave">${x.semEntrega ? '(não paga: produto sem entrega grátis)' : x.sem ? '(não paga: vai sempre com outro pedido)' : '(por pedido)'}</span></td><td>${x.e ? '− ' + R(x.e) : '—'}</td></tr>
+      <tr><td>CMV</td><td>${it.cmv == null ? '<span class="pill cinza">sem ficha</span>' : '− ' + R(it.cmv)}</td></tr>
+      <tr><td>Embalagem <span class="suave">${it.embalagem != null ? '(deste produto)' : '(padrão: toque no valor para mudar)'}</span></td><td><label class="conta-edit">− R$ <input class="conta-input num" data-emb inputmode="decimal" value="${esc(paraCampo(embalagemDe(it)))}" aria-label="Embalagem deste produto (R$)"></label></td></tr>
+      <tr class="total"><td>Lucro líquido</td><td>${R(r.lucro)}</td></tr>
+      <tr><td>Margem</td><td><span class="pill ${corMargem(r.margem)}">${P(r.margem)}</span></td></tr></tbody></table>`;
+  }
+  function destaqueComparacao(it) {
+    if (it.cmv == null) return '';
+    if (pref.cenario === 'digital') {
+      const d = calcular(it, 'digital').lucro, i = calcular(it, baseDigital()).lucro;
+      if (d == null || i == null) return '';
+      const dif = d - i;
+      return `<div class="destaque ${dif >= 0 ? 'bom' : 'ruim'}"><span>Lucro ${dif >= 0 ? 'a mais' : 'a menos'} que no iFood</span><span class="num">${R(Math.abs(dif))}</span></div>`;
+    }
+    if (!(cfg && cfg.novo && cfg.novo.ativo)) return '';
+    const n = calcular(it, 'novo').lucro, a = calcular(it, 'atual').lucro;
+    if (n == null || a == null) return '';
+    const dif = n - a;
+    return `<div class="destaque ${dif >= 0 ? 'bom' : 'ruim'}"><span>Lucro ${dif >= 0 ? 'a mais' : 'a menos'} com o novo contrato</span><span class="num">${R(Math.abs(dif))}</span></div>`;
+  }
+  const CATS_PADRAO = ['Marmitas', 'Lanches', 'Pizzas', 'Pastéis', 'Combos', 'Porções', 'Bebidas', 'Sobremesas', 'Adicionais'];
+  function categorias() { return [...new Set(CATS_PADRAO.concat(itens.map((x) => x.categoria).filter(Boolean)))]; }
+
+  function abrirProduto(it) {
+    const cen = pref.cenario;
+    const nomeCen = (CENARIOS().find((c) => c[0] === cen) || [0, ''])[1];
+    corpo.innerHTML = `
+      <div class="dlg-cab"><div><p class="dica">${esc(it.loja)} · ${esc(it.categoria)} · ${esc(nomeCen)}</p><h2>${esc(it.produto)}</h2></div>
+        <button class="fechar" type="button" id="d-fechar" aria-label="Fechar">✕</button></div>
+      ${linhasConta(it, cen)}
+      ${destaqueComparacao(it)}
+      <div class="bloco">
+        <div class="acoes"><h3>Sugerir novo preço</h3><button class="btn sec peq" type="button" id="s-abrir">Simular</button></div>
+        <div id="s-corpo" hidden>
+          <div class="grade">
+            <label class="c">Novo preço (R$)<input id="s-preco" inputmode="decimal" autocomplete="off"></label>
+            <label class="c">Aplicar desconto de (%)<input id="s-desc" inputmode="decimal" autocomplete="off"></label>
+            <label class="c">CMV (R$)<input id="s-cmv" inputmode="decimal" autocomplete="off" value="${esc(paraCampo(it.cmv))}"></label>
+          </div>
+          <div id="s-res" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="bloco" id="ficha-bloco"></div>
+      <div class="bloco">
+        <h3>Editar produto</h3>
+        <div class="grade">
+          <label class="c">Preço (R$)<input id="e-preco" inputmode="decimal" value="${esc(paraCampo(it.preco))}"></label>
+          <label class="c">Preço "De" riscado (R$)<input id="e-precoDe" inputmode="decimal" value="${esc(paraCampo(it.precoDe))}" placeholder="sem oferta"></label>
+          <label class="c">CMV (R$)<input id="e-cmv" inputmode="decimal" value="${esc(paraCampo(it.cmv))}" placeholder="sem ficha" ${fichaDe(it).length ? 'disabled title="Calculado pela ficha técnica"' : ''}></label>
+          <label class="c">Categoria<select id="e-categoria">${categorias().map((c) => `<option ${c === it.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+          <label class="c">Status<select id="e-status"><option ${it.status !== 'Pausado' ? 'selected' : ''}>Ativo</option><option ${it.status === 'Pausado' ? 'selected' : ''}>Pausado</option></select></label>
+          <label class="c">Desconto da loja (R$)<input id="e-desconto" inputmode="decimal" value="${esc(paraCampo(it.desconto))}" placeholder="sem desconto"></label>
+          <label class="c">Entrega grátis<select id="e-semEntrega"><option value="">Paga a entrega grátis</option><option value="Sim" ${it.semEntrega ? 'selected' : ''}>Não paga (ex.: Hits)</option></select></label>
+          <label class="c">Embalagem (R$)<input id="e-embalagem" inputmode="decimal" value="${esc(paraCampo(embalagemDe(it)))}" placeholder="${esc(paraCampo(embalagemPadrao()))}">
+            <span class="dica" style="font-weight:600">${it.embalagem != null ? 'Valor deste produto. Apague para voltar ao padrão.' : `Padrão de todos os produtos. Digite outro valor só para este, ou <button type="button" class="btn-link" id="e-mudar-padrao">mude o padrão</button>.`}</span></label>
+          <label class="c">Ordem no cardápio<input id="e-ordem" inputmode="numeric" value="${esc(it.ordem == null ? '' : it.ordem)}"></label>
+        </div>
+        <label class="c">De onde veio o custo<input id="e-fonte" value="${esc(it.fonte)}" placeholder="Ex.: ficha técnica, nota fiscal de 20/11"></label>
+        <label class="c">Observação<input id="e-obs" value="${esc(it.obs)}"></label>
+        <label class="c">Foto (endereço da imagem)<input id="e-foto" value="${esc(it.foto)}" placeholder="https://…"></label>
+        <p class="dica">${it.em ? `Última alteração: ${esc(it.em)}${it.por ? ' por ' + esc(it.por) : ''}.` : ''} Toda alteração fica guardada no histórico da planilha.</p>
+        <div class="acoes"><button class="btn perigo peq" type="button" id="e-excluir">Excluir produto</button><button class="btn" type="button" id="e-salvar">Salvar alterações</button></div>
+      </div>
+      <div class="bloco"><div class="acoes"><h3>Histórico</h3><button class="btn sec peq" type="button" id="h-ver">Ver alterações</button></div><div class="hist" id="hist" hidden></div></div>`;
+    dlg.showModal();
+    $('d-fechar').onclick = () => dlg.close();
+    montarFicha(it);
+    // Embalagem editável direto na conta: salva ao sair do campo ou com Enter.
+    corpo.querySelectorAll('[data-emb]').forEach((inp) => {
+      inp.addEventListener('focus', () => { inp.select(); setTimeout(() => inp.select(), 0); });
+      inp.addEventListener('mouseup', (e) => e.preventDefault());
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      inp.addEventListener('change', async () => {
+        const t = inp.value.trim(), n = lerNumero(t);
+        if (t && n == null) { toast('Digite a embalagem como 1,50.', true); inp.value = paraCampo(embalagemDe(it)); return; }
+        const novo = n == null ? '' : n;   // vazio volta ao padrão
+        if ((it.embalagem == null && (novo === '' || novo === embalagemPadrao())) || novo === it.embalagem) { inp.value = paraCampo(embalagemDe(it)); return; }
+        inp.disabled = true;
+        try {
+          await chamar('salvarItemCardapio', it.loja, it.produto, { embalagem: novo }, false);
+          it.embalagem = novo === '' ? null : novo;
+          toast(novo === '' ? 'Embalagem voltou ao padrão' : 'Embalagem salva: ' + R(novo));
+          desenhar(); dlg.close(); abrirProduto(it);
+        } catch (e) { toast('Não foi possível salvar: ' + e.message, true); inp.disabled = false; inp.value = paraCampo(embalagemDe(it)); }
+      });
+    });
+    const mp = $('e-mudar-padrao');
+    if (mp) mp.onclick = () => { dlg.close(); abrirTaxas(); setTimeout(() => { const t = $('t-embalagem'); if (t) { t.focus(); t.select(); } }, 50); };
+
+    // Simulador: preço e desconto se preenchem um ao outro, sempre sobre o preço atual do cenário.
+    const p0 = calcular(it, cen).p;
+    $('s-abrir').onclick = () => { $('s-corpo').hidden = false; $('s-abrir').hidden = true; $('s-preco').focus(); };
+    const simular = (origem) => {
+      const cmv = lerNumero($('s-cmv').value);
+      let p1 = lerNumero($('s-preco').value), d = lerNumero($('s-desc').value);
+      if (origem === 'preco' && p1 != null && p0) { d = (1 - p1 / p0) * 100; $('s-desc').value = paraCampo(Math.round(d * 100) / 100, 2); }
+      if (origem === 'desc' && d != null && p0 != null) { p1 = Math.round(p0 * (1 - d / 100) * 100) / 100; $('s-preco').value = paraCampo(p1, 2); }
+      if (p1 == null) { $('s-res').innerHTML = ''; return; }
+      const sim = Object.assign({}, it, { cmv });
+      const r1 = calcular(sim, cen, p1), r0 = calcular(sim, cen, p0);
+      const dif = r1.lucro != null && r0.lucro != null ? r1.lucro - r0.lucro : null;
+      const dd = p0 ? (1 - p1 / p0) * 100 : null;
+      $('s-res').innerHTML = `<table class="conta"><tbody>
+        <tr><td>Novo preço</td><td>${R(p1)}</td></tr>
+        <tr><td>${dd != null && dd < 0 ? 'Aumento' : 'Desconto'}</td><td>${dd == null ? '–' : Math.abs(dd).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%'}</td></tr>
+        <tr class="total"><td>Lucro líquido</td><td>${R(r1.lucro)}</td></tr>
+        <tr><td>Margem</td><td><span class="pill ${corMargem(r1.margem)}">${P(r1.margem)}</span></td></tr>
+        <tr><td>Lucro vs. hoje</td><td style="color:${dif == null ? 'inherit' : dif >= 0 ? 'var(--verde)' : 'var(--vermelho)'}">${dif == null ? '–' : (dif >= 0 ? '+ ' : '− ') + R(Math.abs(dif))}</td></tr></tbody></table>`;
+    };
+    $('s-preco').oninput = () => simular('preco');
+    $('s-desc').oninput = () => simular('desc');
+    $('s-cmv').oninput = () => simular('');
+
+    $('e-salvar').onclick = async () => {
+      const campos = {};
+      const num = (id, campo) => {
+        const t = $(id).value.trim(); const n = lerNumero(t);
+        if (t && n == null) throw new Error('Valor inválido em "' + $(id).parentElement.firstChild.textContent.trim() + '". Use 12,50.');
+        if ((it[campo] == null ? null : Number(it[campo])) !== n) campos[campo] = n == null ? '' : n;
+      };
+      try {
+        num('e-preco', 'preco'); num('e-precoDe', 'precoDe'); num('e-cmv', 'cmv'); num('e-desconto', 'desconto'); num('e-ordem', 'ordem');
+        // Embalagem: igual ao padrão (e o produto segue o padrão) não grava nada; vazio volta ao padrão.
+        const te = $('e-embalagem').value.trim(), ne = lerNumero(te);
+        if (te && ne == null) throw new Error('Valor inválido em "Embalagem". Use 1,50.');
+        if (it.embalagem == null ? (ne != null && ne !== embalagemPadrao()) : ne !== it.embalagem) campos.embalagem = ne == null ? '' : ne;
+      }
+      catch (e) { toast(e.message, true); return; }
+      if ($('e-semEntrega').value !== (it.semEntrega ? 'Sim' : '')) campos.semEntrega = $('e-semEntrega').value;
+      ['categoria', 'status', 'fonte', 'obs', 'foto'].forEach((k) => { const v = $('e-' + k).value.trim(); if (v !== (it[k] || '')) campos[k] = v; });
+      if (campos.cmv !== undefined && campos.fonte === undefined && campos.cmv !== '') {
+        const f = $('e-fonte').value.trim();
+        campos.fonte = 'Editado no painel em ' + new Date().toLocaleDateString('pt-BR') + (f && !/^Editado no painel/.test(f) ? ' (antes: ' + f + ')' : '');
+      }
+      if (!Object.keys(campos).length) { toast('Nada mudou.'); return; }
+      const b = $('e-salvar'); b.disabled = true; b.innerHTML = '<span class="carregando"></span> Salvando…';
+      try {
+        await chamar('salvarItemCardapio', it.loja, it.produto, campos, false);
+        Object.keys(campos).forEach((k) => { it[k] = ['preco', 'precoDe', 'cmv', 'embalagem', 'desconto', 'ordem'].includes(k) ? (campos[k] === '' ? null : campos[k]) : k === 'semEntrega' ? campos[k] === 'Sim' : campos[k]; });
+        it.em = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); it.por = login && login.nome;
+        toast('Salvo na planilha'); dlg.close(); desenhar();
+      } catch (e) { toast('Não foi possível salvar: ' + e.message, true); b.disabled = false; b.textContent = 'Salvar alterações'; }
+    };
+    $('e-excluir').onclick = async () => {
+      const b = $('e-excluir');
+      if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Confirmar exclusão'; return; }
+      b.disabled = true;
+      try { await chamar('excluirItemCardapio', it.loja, it.produto); itens = itens.filter((x) => x !== it); toast('Produto excluído (fica guardado no histórico)'); dlg.close(); desenhar(); }
+      catch (e) { toast(e.message, true); b.disabled = false; }
+    };
+    $('h-ver').onclick = async () => {
+      const h = $('hist'); h.hidden = false; h.innerHTML = '<span><span class="carregando"></span> Buscando…</span>'; $('h-ver').hidden = true;
+      try {
+        const lista = await chamar('historicoCardapio', it.loja, it.produto);
+        const fmt = (v) => String(v).replace(/^-?\d+(\.\d+)?(?=$| )/, (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 4 }));
+        h.innerHTML = lista.length ? lista.map((x) => `<span><b>${esc(x.quando)}</b> · ${esc(x.quem || '—')} · ${esc(x.campo)}: ${esc(fmt(x.antes))} → <b>${esc(fmt(x.depois))}</b></span>`).join('') : '<span>Nenhuma alteração registrada ainda.</span>';
+      } catch (e) { h.textContent = 'Não consegui buscar o histórico: ' + e.message; }
+    };
+  }
+
+  // ---------- Ficha técnica do produto ----------
+  // CMV = soma de (quantidade × preço cheio do insumo). O preço cheio é o do
+  // kg, da unidade ou do litro, e pertence ao insumo: mudar aqui muda em
+  // todas as fichas que usam o insumo.
+  function montarFicha(it) {
+    const bloco = $('ficha-bloco');
+    const linhas = fichaDe(it).map((f) => ({ insumo: f.insumo, qtd: paraCampo(f.qtd, 5) }));
+    const precosEditados = {};
+    const precoDe = (id) => (precosEditados[id] != null ? precosEditados[id] : (insumo(id) || {}).preco);
+    const semAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    function desenharFicha() {
+      let total = 0;
+      const corpoT = linhas.map((l, i) => {
+        const x = insumo(l.insumo);
+        const q = lerNumero(l.qtd), p = x ? precoDe(x.id) : null;
+        const custo = q != null && p != null ? q * p : null;
+        if (custo != null) total += custo;
+        return `<tr data-i="${i}">
+          <td><div class="escolha"><input data-c="nome" autocomplete="off" value="${esc(x ? x.nome : l.nomeDigitado || '')}" placeholder="Digite para buscar o insumo" aria-label="Insumo"><div class="sugestoes" hidden></div></div></td>
+          <td class="r"><input class="qtd" data-c="qtd" inputmode="decimal" value="${esc(l.qtd)}" aria-label="Quantidade"></td>
+          <td>${x ? esc(UNIDADES[x.unidade] || x.unidade) : ''}</td>
+          <td class="r">${x ? `<input class="preco-ins" data-c="preco" inputmode="decimal" value="${esc(paraCampo(p))}" aria-label="Preço cheio de ${esc(x.nome)}">` : ''}</td>
+          <td class="r num">${R(custo)}</td>
+          <td><button class="mini" type="button" data-rem="${i}" aria-label="Tirar da ficha">✕</button></td></tr>`;
+      }).join('');
+      const sim = Object.assign({}, it, { cmv: linhas.length ? total : it.cmv });
+      const r = calcular(sim, pref.cenario);
+      bloco.innerHTML = `<div class="acoes"><h3>Ficha técnica</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec peq" type="button" id="f-copiar">Copiar ficha de…</button><button class="btn sec peq" type="button" id="f-add">+ Insumo</button></div></div>
+        <div class="escolha" id="f-copiar-caixa" hidden><input id="f-copiar-busca" autocomplete="off" placeholder="Digite o nome do produto que já tem ficha" aria-label="Produto para copiar a ficha"><div class="sugestoes" hidden></div></div>
+        ${linhas.length ? `<div class="tabela-rolar"><table class="ficha"><thead><tr><th>Insumo</th><th class="r">Qtd.</th><th>Un.</th><th class="r">Preço cheio</th><th class="r">Custo</th><th></th></tr></thead>
+          <tbody>${corpoT}<tr class="tot"><td colspan="4">CMV pela ficha</td><td class="r num">${R(total)}</td><td></td></tr></tbody></table></div>
+          <p class="dica">Com este CMV: lucro de <b>${R(r.lucro)}</b> e margem de <span class="pill ${corMargem(r.margem)}">${P(r.margem)}</span> no cenário escolhido. "Preço cheio" é o preço do kg, da unidade ou do litro do insumo; mudar aqui muda em todas as fichas.</p>`
+        : '<p class="dica">Sem ficha técnica. Toque em <b>+ Insumo</b> e monte a receita: o CMV passa a ser calculado por ela.</p>'}
+        ${insumos.length ? '' : '<p class="aviso erro">A lista de insumos não chegou. Falta atualizar o código do painel no Google para a versão 13 (Implantar → Gerenciar implantações → Nova versão).</p>'}
+        ${linhas.length || fichaDe(it).length ? '<div class="acoes"><span></span><button class="btn" type="button" id="f-salvar">Salvar ficha técnica</button></div>' : ''}`;
+      $('f-add').onclick = () => { linhas.push({ insumo: '', qtd: '' }); desenharFicha(); const ns = bloco.querySelectorAll('[data-c="nome"]'); ns[ns.length - 1].focus(); };
+      // Copiar a ficha de outro produto (de qualquer loja): carrega os insumos e
+      // quantidades aqui; só grava quando tocar em "Salvar ficha técnica".
+      $('f-copiar').onclick = () => {
+        const cx = $('f-copiar-caixa'); cx.hidden = !cx.hidden;
+        if (!cx.hidden) { const b = $('f-copiar-busca'); b.focus(); mostrarCopiar(); }
+      };
+      function mostrarCopiar() {
+        const busca = $('f-copiar-busca'), caixa = busca.nextElementSibling;
+        const termo = semAcento(busca.value).trim();
+        const origens = [];
+        const vistos = new Set();
+        fichas.forEach((f) => {
+          const k = f.loja + '\u0001' + f.produto;
+          if (vistos.has(k) || (f.loja === it.loja && f.produto === it.produto)) return;
+          vistos.add(k); origens.push({ loja: f.loja, produto: f.produto, n: fichas.filter((g) => g.loja === f.loja && g.produto === f.produto).length });
+        });
+        const achados = origens.filter((o) => !termo || semAcento(o.produto + ' ' + o.loja).includes(termo))
+          .sort((a, b) => (a.loja === it.loja ? 0 : 1) - (b.loja === it.loja ? 0 : 1) || a.produto.localeCompare(b.produto)).slice(0, 40);
+        caixa.innerHTML = achados.length ? achados.map((o, i) => `<button type="button" data-o="${i}">${esc(o.produto)}<small>${esc(o.loja)} · ${o.n} insumo${o.n > 1 ? 's' : ''}</small></button>`).join('')
+          : `<div class="nada">${origens.length ? 'Nenhum produto com ficha com esse nome.' : 'Nenhum outro produto tem ficha técnica ainda.'}</div>`;
+        caixa.hidden = false;
+        const rt = busca.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
+        const largura = Math.min(Math.max(rt.width, 340), vw - 16);
+        caixa.style.width = largura + 'px'; caixa.style.left = Math.max(8, Math.min(rt.left, vw - largura - 8)) + 'px';
+        caixa.style.top = (rt.bottom + 4) + 'px'; caixa.style.bottom = ''; caixa.style.maxHeight = Math.max(160, Math.min(340, vh - rt.bottom - 12)) + 'px';
+        caixa.querySelectorAll('button').forEach((bt) => {
+          bt.onmousedown = (e) => e.preventDefault();
+          bt.onclick = () => {
+            const o = achados[Number(bt.dataset.o)];
+            linhas.splice(0, linhas.length, ...fichas.filter((f) => f.loja === o.loja && f.produto === o.produto).map((f) => ({ insumo: f.insumo, qtd: paraCampo(f.qtd, 5) })));
+            desenharFicha();
+            toast(`Ficha de "${o.produto}" copiada. Ajuste as quantidades e toque em Salvar ficha técnica.`);
+          };
+        });
+      }
+      $('f-copiar-busca').addEventListener('input', mostrarCopiar);
+      $('f-copiar-busca').addEventListener('blur', () => setTimeout(() => { const c = $('f-copiar-busca'); if (c) c.nextElementSibling.hidden = true; }, 150));
+      bloco.querySelectorAll('[data-rem]').forEach((b) => { b.onclick = () => { linhas.splice(Number(b.dataset.rem), 1); desenharFicha(); }; });
+      // Busca de insumo enquanto digita (sem depender da lista do navegador).
+      bloco.querySelectorAll('[data-c="nome"]').forEach((inp) => {
+        const caixa = inp.nextElementSibling;
+        const l = linhas[Number(inp.closest('tr').dataset.i)];
+        const escolher = (x) => { l.insumo = x.id; l.nomeDigitado = ''; desenharFicha(); const q = bloco.querySelector(`tr[data-i="${linhas.indexOf(l)}"] [data-c="qtd"]`); if (q) q.focus(); };
+        const mostrar = () => {
+          const termo = semAcento(inp.value).trim();
+          const achados = insumos.filter((x) => !termo || semAcento(x.nome).includes(termo)).sort((a, b) => a.nome.localeCompare(b.nome)).slice(0, 30);
+          const exato = insumos.some((x) => semAcento(x.nome) === termo);
+          caixa.innerHTML = achados.map((x) => `<button type="button" data-id="${esc(x.id)}">${esc(x.nome)}<small>${esc(UNIDADES[x.unidade] || x.unidade)} · ${R(x.preco)}</small></button>`).join('')
+            + (termo && !exato ? `<button type="button" data-novo class="novo-ins">+ Cadastrar novo insumo: <b>${esc(inp.value.trim())}</b></button>` : '')
+            + (!achados.length && !termo ? '<div class="nada">Digite o nome do insumo.</div>' : '');
+          caixa.hidden = false;
+          const rt = inp.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
+          const largura = Math.min(Math.max(rt.width, 340), vw - 16);
+          const abaixo = vh - rt.bottom - 12, acima = rt.top - 12;
+          const alto = Math.min(340, Math.max(abaixo, acima));
+          caixa.style.width = largura + 'px';
+          caixa.style.left = Math.max(8, Math.min(rt.left, vw - largura - 8)) + 'px';
+          caixa.style.maxHeight = alto + 'px';
+          if (abaixo >= 200 || abaixo >= acima) { caixa.style.top = (rt.bottom + 4) + 'px'; caixa.style.bottom = ''; }
+          else { caixa.style.top = ''; caixa.style.bottom = (vh - rt.top + 4) + 'px'; }
+          caixa.querySelectorAll('button[data-id]').forEach((bt) => { bt.onmousedown = (e) => e.preventDefault(); bt.onclick = () => escolher(insumo(bt.dataset.id)); });
+          const bn = caixa.querySelector('[data-novo]');
+          if (bn) { bn.onmousedown = (e) => e.preventDefault(); bn.onclick = formNovo; }
+        };
+        // Cadastro de insumo novo sem sair da ficha: nome, unidade e preço cheio.
+        const formNovo = () => {
+          caixa.dataset.form = '1';
+          caixa.innerHTML = `<div class="form-novo">
+            <b>Novo insumo</b>
+            <label class="c">Nome<input data-n="nome" value="${esc(inp.value.trim().toUpperCase())}"></label>
+            <div class="grade" style="grid-template-columns:1fr 1fr">
+              <label class="c">Unidade<select data-n="unidade">${Object.keys(UNIDADES).map((u) => `<option value="${u}">${UNIDADES[u]}</option>`).join('')}</select></label>
+              <label class="c">Preço cheio (R$)<input data-n="preco" inputmode="decimal" placeholder="por kg, un ou L"></label>
+            </div>
+            <p class="dica">Preço cheio = preço de 1 kg, 1 unidade ou 1 litro.</p>
+            <div class="acoes"><button type="button" class="btn sec peq" data-n="cancelar">Cancelar</button><button type="button" class="btn peq" data-n="salvar">Cadastrar e usar</button></div>
+          </div>`;
+          const campo = (n) => caixa.querySelector(`[data-n="${n}"]`);
+          setTimeout(() => campo('preco').focus(), 30);
+          campo('cancelar').onclick = () => { delete caixa.dataset.form; caixa.hidden = true; inp.focus(); };
+          campo('preco').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); campo('salvar').click(); } });
+          campo('salvar').onclick = async () => {
+            const nome = campo('nome').value.trim(), unidade = campo('unidade').value, preco = lerNumero(campo('preco').value);
+            if (!nome) { toast('Digite o nome do insumo.', true); return; }
+            if (preco == null) { toast('Digite o preço cheio, como 34,50.', true); campo('preco').focus(); return; }
+            const b = campo('salvar'); b.disabled = true; b.textContent = 'Salvando…';
+            try {
+              const r = await chamar('salvarInsumo', '', { nome, unidade, preco });
+              const novo = { id: r.id, nome, unidade, preco };
+              insumos.push(novo);
+              delete caixa.dataset.form;
+              toast('Insumo cadastrado: ' + nome);
+              escolher(novo);
+            } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Cadastrar e usar'; }
+          };
+        };
+        inp.addEventListener('input', () => { l.insumo = ''; l.nomeDigitado = inp.value; mostrar(); });
+        inp.addEventListener('focus', mostrar);
+        dlg.addEventListener('scroll', () => { if (!caixa.dataset.form) caixa.hidden = true; }, { passive: true });
+        inp.addEventListener('blur', () => setTimeout(() => {
+          if (caixa.dataset.form) return;   // formulário de insumo novo aberto
+          caixa.hidden = true;
+          const exato = insumos.find((y) => semAcento(y.nome) === semAcento(inp.value).trim());
+          if (exato && l.insumo !== exato.id) escolher(exato);
+        }, 150));
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const pr = caixa.querySelector('button'); if (pr) pr.click(); } });
+      });
+      bloco.querySelectorAll('tr[data-i] input:not([data-c="nome"])').forEach((inp) => {
+        inp.onchange = () => {
+          const l = linhas[Number(inp.closest('tr').dataset.i)];
+          if (inp.dataset.c === 'qtd') l.qtd = inp.value;
+          else { const n = lerNumero(inp.value); if (n == null) toast('Digite o preço como 34,50.', true); else precosEditados[l.insumo] = n; }
+          desenharFicha();
+        };
+      });
+      const fs = $('f-salvar');
+      if (fs) fs.onclick = async () => {
+        if (linhas.some((l) => !l.insumo)) { toast('Escolha o insumo de todas as linhas (ou tire as vazias).', true); return; }
+        if (linhas.some((l) => !(lerNumero(l.qtd) > 0))) { toast('Informe a quantidade de todas as linhas, como 0,150.', true); return; }
+        fs.disabled = true; fs.innerHTML = '<span class="carregando"></span> Salvando…';
+        try {
+          for (const [id, preco] of Object.entries(precosEditados)) {
+            const x = insumo(id);
+            if (x && x.preco !== preco) { await chamar('salvarInsumo', id, { nome: x.nome, unidade: x.unidade, preco }); x.preco = preco; }
+          }
+          aplicarDados(await chamar('salvarFicha', it.loja, it.produto, linhas.map((l) => ({ insumo: l.insumo, qtd: lerNumero(l.qtd) }))));
+          toast('Ficha técnica salva; CMV atualizado'); dlg.close(); desenhar();
+        } catch (e) { toast('Não foi possível salvar: ' + e.message, true); fs.disabled = false; fs.textContent = 'Salvar ficha técnica'; }
+      };
+    }
+    desenharFicha();
+  }
+  function aplicarDados(r) { itens = r.itens || []; cfg = r.config || null; insumos = r.insumos || []; fichas = r.fichas || []; }
+
+  // ---------- Insumos (preço cheio editável) ----------
+  function abrirInsumos() {
+    let filtro = '';
+    const usos = (id) => new Set(fichas.filter((f) => f.insumo === id).map((f) => f.loja + '|' + f.produto)).size;
+    function desenharIns() {
+      const lista = insumos.filter((x) => !filtro || x.nome.toLowerCase().includes(filtro)).sort((a, b) => a.nome.localeCompare(b.nome));
+      corpo.innerHTML = `
+        <div class="dlg-cab"><div><h2>Insumos</h2><p class="dica">Preço cheio = preço de 1 kg, 1 unidade ou 1 litro. Mudou o preço, as fichas técnicas e o CMV dos produtos se atualizam.</p></div>
+          <button class="fechar" type="button" id="d-fechar" aria-label="Fechar">✕</button></div>
+        <input class="busca" id="i-busca" type="search" placeholder="Buscar insumo…" value="${esc(filtro)}" aria-label="Buscar insumo">
+        <div class="tabela-rolar"><table class="ficha"><thead><tr><th>Insumo</th><th>Un.</th><th class="r">Preço cheio (R$)</th><th class="r">Fichas</th><th></th></tr></thead><tbody>
+          <tr id="i-novo"><td><input data-n="nome" placeholder="Novo insumo" aria-label="Nome do novo insumo"></td>
+            <td><select data-n="unidade" aria-label="Unidade" style="min-height:36px;border:1.5px solid var(--linha);border-radius:8px;background:var(--fundo)">${Object.keys(UNIDADES).map((u) => `<option value="${u}">${UNIDADES[u]}</option>`).join('')}</select></td>
+            <td class="r"><input class="preco-ins" data-n="preco" inputmode="decimal" placeholder="0,00" aria-label="Preço cheio do novo insumo"></td><td></td>
+            <td><button class="btn peq" type="button" id="i-add">Incluir</button></td></tr>
+          ${lista.map((x) => `<tr data-id="${esc(x.id)}">
+            <td><input data-c="nome" value="${esc(x.nome)}" aria-label="Nome do insumo"></td>
+            <td>${esc(UNIDADES[x.unidade] || x.unidade)}</td>
+            <td class="r"><input class="preco-ins" data-c="preco" inputmode="decimal" value="${esc(paraCampo(x.preco))}" aria-label="Preço cheio de ${esc(x.nome)}"></td>
+            <td class="r num">${usos(x.id) || ''}</td>
+            <td><button class="mini" type="button" data-del="${esc(x.id)}" aria-label="Excluir ${esc(x.nome)}">✕</button></td></tr>`).join('')}
+        </tbody></table></div>`;
+      $('d-fechar').onclick = () => dlg.close();
+      $('i-busca').oninput = (e) => { filtro = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; desenharIns(); const b = $('i-busca'); b.focus(); b.setSelectionRange(pos, pos); };
+      $('i-add').onclick = async () => {
+        const tr = $('i-novo'), nome = tr.querySelector('[data-n="nome"]').value.trim(), preco = lerNumero(tr.querySelector('[data-n="preco"]').value), unidade = tr.querySelector('[data-n="unidade"]').value;
+        if (!nome || preco == null) { toast('Digite o nome e o preço cheio.', true); return; }
+        try { const r = await chamar('salvarInsumo', '', { nome, unidade, preco }); insumos.push({ id: r.id, nome, unidade, preco }); toast('Insumo incluído'); desenharIns(); }
+        catch (e) { toast(e.message, true); }
+      };
+      corpo.querySelectorAll('tr[data-id] input').forEach((inp) => {
+        inp.onchange = async () => {
+          const x = insumo(inp.closest('tr').dataset.id);
+          const dados = { nome: x.nome, unidade: x.unidade, preco: x.preco };
+          if (inp.dataset.c === 'nome') dados.nome = inp.value.trim();
+          else { const n = lerNumero(inp.value); if (n == null) { toast('Digite o preço como 34,50.', true); inp.value = paraCampo(x.preco); return; } dados.preco = n; }
+          try {
+            const r = await chamar('salvarInsumo', x.id, dados);
+            Object.assign(x, dados);
+            if (r.recalculados) { aplicarDados(await chamar('carregarCardapio')); desenhar(); toast(`Preço salvo; CMV recalculado em ${r.recalculados} produto(s)`); }
+            else toast('Salvo');
+          } catch (e) { toast(e.message, true); inp.value = inp.dataset.c === 'nome' ? x.nome : paraCampo(x.preco); }
+        };
+      });
+      corpo.querySelectorAll('[data-del]').forEach((b) => {
+        b.onclick = async () => {
+          if (b.dataset.conf !== '1') { b.dataset.conf = '1'; b.textContent = 'Excluir?'; setTimeout(() => { b.textContent = '✕'; b.dataset.conf = ''; }, 3000); return; }
+          try { await chamar('excluirInsumo', b.dataset.del); insumos = insumos.filter((x) => x.id !== b.dataset.del); toast('Insumo excluído'); desenharIns(); }
+          catch (e) { toast(e.message, true); }
+        };
+      });
+    }
+    desenharIns();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ---------- Taxas do iFood ----------
+  function abrirTaxas() {
+    const c = cfg || {};
+    const a = c.atual || {}, n = c.novo || {};
+    const sem = c.semPorPedido || ['Bebidas', 'Sobremesas', 'Adicionais'];
+    const v = (x) => x == null ? '' : paraCampo(x, 2);
+    corpo.innerHTML = `
+      <div class="dlg-cab"><h2>Taxas do iFood</h2><button class="fechar" type="button" id="d-fechar" aria-label="Fechar">✕</button></div>
+      <p class="dica">Valores do seu contrato. Toda mudança fica guardada no histórico da planilha.</p>
+      <div class="bloco"><h3>Valem para todos os cenários</h3><div class="grade">
+        <label class="c">Cartão (%)<input id="t-cartao" inputmode="decimal" value="${v(c.cartao)}" placeholder="ex.: 2,6"></label>
+        <label class="c">Antecipação (%)<input id="t-antecipacao" inputmode="decimal" value="${v(c.antecipacao)}" placeholder="0 se não antecipa"></label>
+        <label class="c">Pedido mínimo (R$)<input id="t-minimo" inputmode="decimal" value="${v(c.pedidoMinimo)}"></label>
+        <label class="c">Embalagem padrão por produto (R$)<input id="t-embalagem" inputmode="decimal" value="${v(c.embalagem == null ? 1 : c.embalagem)}"></label>
+      </div><p class="dica">A embalagem padrão vale para todo produto sem valor próprio. Para um produto diferente, digite no campo "Embalagem" dele.</p></div>
+      <div class="bloco"><h3>Contrato atual</h3><div class="grade">
+        <label class="c">Comissão (%)<input id="t-a-comissao" inputmode="decimal" value="${v(a.comissao)}"></label>
+        <label class="c">Entrega grátis por pedido (R$)<input id="t-a-entrega" inputmode="decimal" value="${v(a.entrega)}" placeholder="0 se não paga"></label>
+        <label class="c">Comissão flexível por pedido (R$)<input id="t-a-flex" inputmode="decimal" value="${v(a.flex)}" placeholder="0 se não tem"></label>
+      </div></div>
+      <div class="bloco"><div class="acoes"><h3>Novo contrato</h3><label class="checks"><input type="checkbox" id="t-n-ativo" ${n.ativo ? 'checked' : ''}> comparar com um novo contrato</label></div>
+        <div class="grade" id="t-n" ${n.ativo ? '' : 'hidden'}>
+          <label class="c">Comissão (%)<input id="t-n-comissao" inputmode="decimal" value="${v(n.comissao)}"></label>
+          <label class="c">Entrega grátis por pedido (R$)<input id="t-n-entrega" inputmode="decimal" value="${v(n.entrega)}"></label>
+          <label class="c">Comissão flexível por pedido (R$)<input id="t-n-flex" inputmode="decimal" value="${v(n.flex)}"></label>
+        </div>
+        <p class="dica">O cardápio digital usa as taxas do novo contrato quando ele está ligado; senão, as do contrato atual.</p></div>
+      <div class="bloco"><h3>Categorias que vão sempre junto de outro pedido</h3>
+        <p class="dica">Ficam abaixo do pedido mínimo, então não descontam a entrega grátis nem a comissão flexível (cobradas uma vez por pedido).</p>
+        <div class="checks">${categorias().map((cat) => `<label><input type="checkbox" data-sem="${esc(cat)}" ${sem.includes(cat) ? 'checked' : ''}> ${esc(cat)}</label>`).join('')}</div></div>
+      <div class="acoes"><span></span><button class="btn" type="button" id="t-salvar">Salvar taxas</button></div>`;
+    dlg.showModal();
+    $('d-fechar').onclick = () => dlg.close();
+    $('t-n-ativo').onchange = () => { $('t-n').hidden = !$('t-n-ativo').checked; };
+    $('t-salvar').onclick = async () => {
+      const ler = (id, obrig) => { const t = $(id).value.trim(); const x = lerNumero(t); if ((t && x == null) || (obrig && x == null)) throw new Error('Preencha "' + $(id).parentElement.firstChild.textContent.trim() + '" com um número.'); return x == null ? 0 : x; };
+      let novo;
+      try {
+        novo = { cartao: ler('t-cartao', true), antecipacao: ler('t-antecipacao'), pedidoMinimo: ler('t-minimo'), embalagem: ler('t-embalagem'),
+          atual: { comissao: ler('t-a-comissao', true), entrega: ler('t-a-entrega'), flex: ler('t-a-flex') },
+          novo: { ativo: $('t-n-ativo').checked, comissao: $('t-n-ativo').checked ? ler('t-n-comissao', true) : ler('t-n-comissao'), entrega: ler('t-n-entrega'), flex: ler('t-n-flex') },
+          semPorPedido: [...corpo.querySelectorAll('[data-sem]')].filter((x) => x.checked).map((x) => x.dataset.sem) };
+      } catch (e) { toast(e.message, true); return; }
+      const b = $('t-salvar'); b.disabled = true; b.innerHTML = '<span class="carregando"></span> Salvando…';
+      try { cfg = await chamar('salvarConfigCardapio', novo); toast('Taxas salvas'); dlg.close(); desenhar(); }
+      catch (e) { toast('Não foi possível salvar: ' + e.message, true); b.disabled = false; b.textContent = 'Salvar taxas'; }
+    };
+  }
+
+  // ---------- Produto novo ----------
+  function abrirNovo() {
+    corpo.innerHTML = `
+      <div class="dlg-cab"><h2>Novo produto · ${esc(pref.loja)}</h2><button class="fechar" type="button" id="d-fechar" aria-label="Fechar">✕</button></div>
+      <label class="c">Nome (igual ao iFood)<input id="n-produto"></label>
+      <div class="grade">
+        <label class="c">Categoria<select id="n-categoria">${categorias().map((c) => `<option>${esc(c)}</option>`).join('')}</select></label>
+        <label class="c">Preço (R$)<input id="n-preco" inputmode="decimal"></label>
+        <label class="c">CMV (R$)<input id="n-cmv" inputmode="decimal" placeholder="sem ficha"></label>
+      </div>
+      <label class="c">De onde veio o custo<input id="n-fonte"></label>
+      <div class="acoes"><span></span><button class="btn" type="button" id="n-salvar">Adicionar</button></div>`;
+    dlg.showModal();
+    $('d-fechar').onclick = () => dlg.close();
+    $('n-salvar').onclick = async () => {
+      const produto = $('n-produto').value.trim(), preco = lerNumero($('n-preco').value), cmv = lerNumero($('n-cmv').value);
+      if (!produto) { toast('Digite o nome do produto.', true); return; }
+      if (preco == null) { toast('Digite o preço, como 29,90.', true); return; }
+      const campos = { categoria: $('n-categoria').value, preco, cmv: cmv == null ? '' : cmv, fonte: $('n-fonte').value.trim(), status: 'Ativo', ordem: 999 };
+      const b = $('n-salvar'); b.disabled = true;
+      try {
+        await chamar('salvarItemCardapio', pref.loja, produto, campos, true);
+        itens.push({ loja: pref.loja, produto, categoria: campos.categoria, ordem: 999, preco, precoDe: null, status: 'Ativo', cmv, fonte: campos.fonte, obs: '', foto: '', em: '', por: login && login.nome });
+        toast('Produto adicionado'); dlg.close(); desenhar();
+      } catch (e) { toast(e.message, true); b.disabled = false; }
+    };
+  }
+
+  // ---------- Início ----------
+  document.querySelectorAll('[data-filtro]').forEach((b) => { b.onclick = () => { pref.filtro = b.dataset.filtro; guardarPref(); desenhar(); }; });
+  document.querySelectorAll('[data-ordem]').forEach((b) => { b.onclick = () => { pref.ordem = b.dataset.ordem; guardarPref(); desenhar(); }; });
+  let buscaTimer = null;
+  $('busca').addEventListener('input', (e) => { clearTimeout(buscaTimer); buscaTimer = setTimeout(() => { busca = e.target.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); desenhar(); }, 150); });
+  $('btn-taxas').onclick = abrirTaxas;
+  $('btn-novo').onclick = abrirNovo;
+  $('btn-insumos').onclick = abrirInsumos;
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+
+  (async () => {
+    if (!(login && login.token)) { telaLogin(''); return; }
+    const bs = $('btn-sair'); bs.hidden = false; bs.textContent = (login.nome ? login.nome.split(' ')[0] + ' · ' : '') + 'Sair'; bs.onclick = () => sair('');
+    try {
+      const r = await chamar('carregarCardapio');
+      aplicarDados(r);
+      $('barra').hidden = false;
+      if (!itens.length) { conteudo.innerHTML = '<div class="vazio">Nenhum produto cadastrado ainda. Toque em <b>+ Produto</b> para incluir o primeiro.</div>'; return; }
+      desenhar();
+    } catch (err) {
+      if (!login) return;
+      conteudo.innerHTML = `<p class="aviso erro">${/acesso a esta parte/.test(err.message) ? 'Seu usuário não tem acesso ao cardápio com custos. Só quem tem Acesso total entra aqui.' : /Função desconhecida/.test(err.message) ? 'Falta atualizar o código do painel no Google (versão 13). Cole o Codigo.gs novo e publique uma nova versão.' : 'Não consegui carregar o cardápio: ' + esc(err.message)}</p>`;
+    }
+  })();
+})();
+</script>
+</body>
+</html>
