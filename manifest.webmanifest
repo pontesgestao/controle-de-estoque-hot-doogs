@@ -1,7 +1,8 @@
 {
-  "name": "Contagem de Estoque Hot Doogs",
+  "name": "Hot Doogs · Notas e Contas",
   "short_name": "Hot Doogs",
-  "start_url": "./",
+  "start_url": "painel.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#FFFBEA",
   "theme_color": "#C8231F",

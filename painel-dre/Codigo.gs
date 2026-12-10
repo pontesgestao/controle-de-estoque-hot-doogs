@@ -60,7 +60,7 @@ function doGet() {
   if (!papelGoogle_()) {
     return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<p style="font:16px system-ui;padding:24px">Entre pelo painel com usuário e senha: <a href="' + URL_PAINEL_GITHUB + '" target="_top">abrir o Painel DRE</a>.</p>')
-      .setTitle('Painel DRE · Hot Doogs');
+      .setTitle('Notas e Contas · Hot Doogs');
   }
   let saida;
   try {
@@ -70,7 +70,7 @@ function doGet() {
   } catch (e) {
     saida = HtmlService.createHtmlOutputFromFile('Painel');
   }
-  return saida.setTitle('Painel DRE · Hot Doogs').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return saida.setTitle('Notas e Contas · Hot Doogs').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 // ---------- Configuração ----------
@@ -1199,6 +1199,7 @@ function avisarVencimentos(teste) {
     });
   });
   if (grupos.length) texto += '\n<b>Total: ' + brl(total) + '</b>\nToque na linha digitável para copiar.';
+  texto += '\n<a href="' + URL_PAINEL_GITHUB + '">Abrir Notas e Contas</a>';
   chats.forEach(function (c) {
     telegram_('sendMessage', { chat_id: c.id, text: texto.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true });
   });

@@ -4,7 +4,12 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel DRE · Hot Doogs</title>
+<title>Notas e Contas · Hot Doogs</title>
+<meta name="theme-color" content="#C8231F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/img/icon-192.png">
+<link rel="apple-touch-icon" href="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/img/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Hot Doogs">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -198,6 +203,10 @@
     .topo .sub { display: none; }
     .kpi .valor { font-size: 1.4rem; }
   }
+  nav.abas .selo { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: #FFE627; color: #2A1A0E; font-size: .75rem; font-weight: 800; line-height: 20px; text-align: center; }
+  .cartao.dia h2 small { display: block; font-family: 'Nunito', sans-serif; font-size: .8rem; font-weight: 700; color: var(--suave); margin-top: 2px; }
+  .cartao.dia.tem { border: 2px solid var(--laranja); }
+  .cartao.dia.livre { border: 2px solid var(--verde); }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -205,19 +214,16 @@
 <header class="topo">
   <div class="topo-linha">
     <img src="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/img/logo.png" alt="Hot Doogs">
-    <h1>Painel DRE</h1>
+    <h1>Notas e Contas</h1>
     <div class="sub" id="sub-topo"></div>
   </div>
   <nav class="abas" role="tablist">
-    <button role="tab" data-aba="resultado">Resultado</button>
-    <button role="tab" data-aba="compras">Compras</button>
-    <button role="tab" data-aba="despesas">Despesas</button>
-    <button role="tab" data-aba="contas">Contas</button>
-    <button role="tab" data-aba="custos">Custos</button>
-    <button role="tab" data-aba="contagens">Contagens</button>
-    <button type="button" data-link="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/cardapio.html">Cardápio ↗</button>
-    <button type="button" data-link="https://pontesgestao.github.io/organograma-hot-doogs/">Organograma ↗</button>
-    <button role="tab" data-aba="config">Configurações</button>
+    <!-- A Hot Doogs usa só Contas a pagar e Compras (notas fiscais). As outras
+         telas (Resultado, Despesas, Custos, Contagens) continuam no código:
+         para ligar uma, acrescente o botão aqui e o nome em ABAS_ATIVAS. -->
+    <button role="tab" data-aba="contas">Contas a pagar</button>
+    <button role="tab" data-aba="compras">Notas fiscais</button>
+    <button role="tab" data-aba="config">Ajustes</button>
   </nav>
 </header>
 <main id="conteudo"><div class="vazio"><span class="carregando escuro"></span> Carregando…</div></main>
@@ -315,7 +321,7 @@ setTimeout(function () {
         <label class="campo">Senha<input id="l-senha" type="password" autocomplete="current-password" required></label>
         <button class="btn btn-azul" id="l-entrar" type="submit">Entrar</button>
       </form>
-      <p class="dica" style="margin-top:12px">Esqueceu a senha? Peça ao responsável para criar uma nova em Configurações → Usuários.</p>
+      <p class="dica" style="margin-top:12px">Esqueceu a senha? Peça ao responsável para criar uma nova em Ajustes → Usuários.</p>
     </div>`;
     document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -366,7 +372,9 @@ setTimeout(function () {
 
   // ---------- Estado ----------
   let dados = null;
-  let aba = 'resultado';
+  // Telas que aparecem no menu; a primeira é a que abre.
+  const ABAS_ATIVAS = ['contas', 'compras', 'config'];
+  let aba = ABAS_ATIVAS[0];
   let lojaSel = null;
   let periodoSel = null;
   let notaRascunho = null;
@@ -540,7 +548,8 @@ setTimeout(function () {
     limparGraficos();
     document.querySelectorAll('nav.abas button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === aba)));
     if (!dados && aba !== 'config') { aba = 'config'; return render(); }
-    if (restrito && dados && !ABAS_RESTRITO.includes(aba)) aba = 'compras';
+    if (!ABAS_ATIVAS.includes(aba)) aba = ABAS_ATIVAS[0];
+    if (restrito && dados && !ABAS_RESTRITO.includes(aba)) aba = 'contas';
     if (dados) prepararCustos();
     ({ resultado: telaResultado, compras: telaCompras, despesas: telaDespesas, contas: telaContas, custos: telaCustos, contagens: telaContagens, config: telaConfig })[aba]();
   }
@@ -805,7 +814,7 @@ setTimeout(function () {
           <button class="btn btn-texto" id="c-manual">+ Adicionar item à mão</button>
           ${n.fotos.length || n.itens.length ? '<button class="btn btn-perigo" id="c-limpar">Limpar</button>' : ''}
         </div>
-        ${dados.temChave ? '' : '<p class="alerta" style="margin-top:12px">Para a leitura automática, cadastre a chave da API na aba <strong>Configurações</strong>. Enquanto isso, lance os itens à mão.</p>'}
+        ${dados.temChave ? '' : '<p class="alerta" style="margin-top:12px">Para a leitura automática, cadastre a chave da API na aba <strong>Ajustes</strong>. Enquanto isso, lance os itens à mão.</p>'}
       </div>
 
       ${n.itens.length ? `
@@ -894,7 +903,7 @@ setTimeout(function () {
 
     document.getElementById('c-ler').onclick = async (e) => {
       lerCampos();
-      if (!dados.temChave) { toast('Cadastre a chave da API em Configurações.', true); return; }
+      if (!dados.temChave) { toast('Cadastre a chave da API em Ajustes.', true); return; }
       if (n.itens.length && !await confirmar('Ler de novo substitui os itens da tabela. Continuar?')) return;
       ultimaSalva = null;
       const b = e.currentTarget;
@@ -1079,7 +1088,7 @@ setTimeout(function () {
           <button class="btn btn-primario" id="d-ler" ${n.fotos.length ? '' : 'disabled'}>Ler nota com IA</button>
           ${n.fotos.length || n.fornecedor || n.valor ? '<button class="btn btn-perigo" id="d-limpar">Limpar</button>' : ''}
         </div>
-        ${dados.temChave ? '' : '<p class="alerta" style="margin-bottom:12px">Para a leitura automática, cadastre a chave da API na aba <strong>Configurações</strong>. Enquanto isso, preencha à mão.</p>'}
+        ${dados.temChave ? '' : '<p class="alerta" style="margin-bottom:12px">Para a leitura automática, cadastre a chave da API na aba <strong>Ajustes</strong>. Enquanto isso, preencha à mão.</p>'}
         ${n.aviso ? `<p class="alerta" style="margin-bottom:12px"><strong>Aviso da leitura</strong>${esc(n.aviso)}</p>` : ''}
         <div class="grade-form">
           <label class="campo">Loja<select id="d-loja">${ls.map((l) => `<option ${l === n.loja ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
@@ -1136,7 +1145,7 @@ setTimeout(function () {
 
     document.getElementById('d-ler').onclick = async (e) => {
       lerCampos();
-      if (!dados.temChave) { toast('Cadastre a chave da API em Configurações.', true); return; }
+      if (!dados.temChave) { toast('Cadastre a chave da API em Ajustes.', true); return; }
       despesaSalva = null;
       const b = e.currentTarget;
       b.disabled = true;
@@ -1357,14 +1366,24 @@ setTimeout(function () {
       </div>`;
     };
 
+    const paraHoje = venc.concat(deHoje);
+    const proximas = aPagar.filter((c) => !paraHoje.includes(c));
+    const hojeTexto = new Date(h + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }).replace(/^./, (l) => l.toUpperCase());
     conteudo.innerHTML = `
+      <div class="cartao dia ${paraHoje.length ? 'tem' : 'livre'}">
+        <h2>${paraHoje.length ? 'Para pagar hoje' : 'Nada para pagar hoje'} <small>${esc(hojeTexto)}</small></h2>
+        ${paraHoje.length
+          ? `<p class="dica">${deHoje.length ? `${deHoje.length} conta${deHoje.length === 1 ? ' vence' : 's vencem'} hoje (${dinheiro(soma(deHoje))})` : ''}${deHoje.length && venc.length ? ' e ' : ''}${venc.length ? `${venc.length} já ${venc.length === 1 ? 'está vencida' : 'estão vencidas'} (${dinheiro(soma(venc))})` : ''}. Depois de pagar, toque em "Marcar como paga".</p>
+             <div class="lista-contas">${paraHoje.map(cartaoConta).join('')}</div>`
+          : `<p class="dica" style="margin:0">${daSemana.length ? `Próximos 7 dias: ${daSemana.length} conta${daSemana.length === 1 ? '' : 's'}, ${dinheiro(soma(daSemana))}.` : 'Nenhuma conta nos próximos 7 dias.'}</p>`}
+      </div>
       <div class="resumo-contas">
         <div class="kpi vencida"><div class="rotulo">Vencidas</div><div class="valor num">${dinheiro(soma(venc))}</div><div class="detalhe">${venc.length} conta${venc.length === 1 ? '' : 's'}</div></div>
         <div class="kpi hoje"><div class="rotulo">Vencem hoje</div><div class="valor num">${dinheiro(soma(deHoje))}</div><div class="detalhe">${deHoje.length} conta${deHoje.length === 1 ? '' : 's'}</div></div>
         <div class="kpi semana"><div class="rotulo">Próximos 7 dias</div><div class="valor num">${dinheiro(soma(daSemana))}</div><div class="detalhe">${daSemana.length} conta${daSemana.length === 1 ? '' : 's'}</div></div>
         <div class="kpi destaque"><div class="rotulo">Total a pagar</div><div class="valor num">${dinheiro(soma(aPagar))}</div><div class="detalhe">${aPagar.length} conta${aPagar.length === 1 ? '' : 's'}</div></div>
       </div>
-      ${tg.ativo || restrito ? '' : `<p class="alerta" style="margin-bottom:16px"><strong>Aviso no Telegram desligado</strong>Ligue em <button class="btn-texto" id="ir-config" style="padding:0">Configurações</button> para receber as contas do dia no celular.</p>`}
+      ${tg.ativo || restrito ? '' : `<p class="alerta" style="margin-bottom:16px"><strong>Aviso no Telegram desligado</strong>Ligue em <button class="btn-texto" id="ir-config" style="padding:0">Ajustes</button> para receber as contas do dia no celular.</p>`}
 
       <div class="cartao">
         <h2>Lançar boleto</h2>
@@ -1402,8 +1421,8 @@ setTimeout(function () {
       </div>
 
       <div class="cartao">
-        <h2>A pagar</h2>
-        ${aPagar.length ? `<div class="lista-contas">${aPagar.map(cartaoConta).join('')}</div>` : '<div class="vazio">Nenhuma conta a pagar. Lance o próximo boleto acima.</div>'}
+        <h2>Próximas contas</h2>
+        ${proximas.length ? `<div class="lista-contas">${proximas.map(cartaoConta).join('')}</div>` : '<div class="vazio">Nenhuma outra conta a pagar. Lance o próximo boleto acima.</div>'}
       </div>
       ${pagas.length ? `<div class="cartao"><h2>Pagas recentemente</h2><div class="lista-contas">${pagas.map(cartaoConta).join('')}</div></div>` : ''}`;
 
@@ -1440,7 +1459,7 @@ setTimeout(function () {
     if (limpar) limpar.onclick = async () => { if (await confirmar('Descartar este boleto?')) { boletoRascunho = null; render(); } };
 
     document.getElementById('b-ler').onclick = async (e) => {
-      if (!dados.temChave) { toast('Cadastre a chave da API em Configurações.', true); return; }
+      if (!dados.temChave) { toast('Cadastre a chave da API em Ajustes.', true); return; }
       lerForm();
       if (b.boletos.length && !await confirmar('Ler de novo substitui os dados preenchidos. Continuar?')) return;
       const bt = e.currentTarget;
@@ -1627,7 +1646,7 @@ setTimeout(function () {
     }
     conteudo.innerHTML = `
       <div class="cartao" style="max-width:640px">
-        <h2>Configurações</h2>
+        <h2>Ajustes</h2>
         ${erroCfg ? `<p class="alerta erro" style="margin-bottom:12px"><strong>Não consegui ler as configurações</strong>${esc(erroCfg)} · versão do código no Google: ${esc(String((dados && dados.versaoServidor) || '?'))} · ${MODO_GOOGLE ? (typeof google.script.run.api === 'function' ? 'com login' : 'sem login') : 'GitHub'}</p>` : ''}
         <p class="dica">Estes dados ficam guardados só no seu projeto do Google. A chave da API nunca aparece no painel.</p>
         <label class="campo" style="margin-bottom:14px">Link da planilha "Estoque Hot Doogs"
@@ -1783,7 +1802,7 @@ setTimeout(function () {
   // Quem não é o responsável pelo painel (dono ou editor do projeto no
   // Google) não vê a aba Configurações e o painel abre direto em Compras.
   let restrito = false;
-  const ABAS_RESTRITO = ['compras', 'despesas', 'contas'];
+  const ABAS_RESTRITO = ['contas', 'compras'];
   let erroAoCarregar = '';
   function aplicarPapel(cfg) {
     restrito = !!(cfg && cfg.podeConfigurar === false);
@@ -1791,10 +1810,26 @@ setTimeout(function () {
     document.querySelectorAll('nav.abas button').forEach((b) => { b.hidden = restrito && !ABAS_RESTRITO.includes(b.dataset.aba); });
   }
 
+  // Número no botão "Contas a pagar": contas vencidas + as que vencem hoje.
+  function marcarContasDoDia() {
+    const b = document.querySelector('nav.abas button[data-aba="contas"]');
+    if (!b || !dados || !dados.contas) return;
+    const h = hoje();
+    const n = dados.contas.filter((c) => c.situacao !== 'Paga' && c.vencimento && c.vencimento <= h).length;
+    let sel = b.querySelector('.selo');
+    if (!n) { if (sel) sel.remove(); return; }
+    if (!sel) { sel = document.createElement('span'); sel.className = 'selo'; b.append(sel); }
+    sel.textContent = n;
+    sel.setAttribute('aria-label', n + (n === 1 ? ' conta para hoje' : ' contas para hoje'));
+  }
+
   function aplicarDados(d) {
     dados = d;
     avisoAtualizacao();
-    document.getElementById('sub-topo').textContent = `${dados.contagens.length} contagens · ${new Set(dados.compras.map((c) => c.id)).size} compras`;
+    const nNotas = new Set(dados.compras.map((c) => c.id)).size;
+    const nAbertas = (dados.contas || []).filter((c) => c.situacao !== 'Paga').length;
+    document.getElementById('sub-topo').textContent = `${nNotas} nota${nNotas === 1 ? '' : 's'} · ${nAbertas} conta${nAbertas === 1 ? '' : 's'} a pagar`;
+    marcarContasDoDia();
     render();
   }
   async function recarregar() {
@@ -1840,7 +1875,7 @@ setTimeout(function () {
   const papel = chamar('obterConfig').then(aplicarPapel, () => aplicarPapel(null));
   Promise.all([papel, chamar('carregarDados')]).then(([, d]) => {
     clearTimeout(demora);
-    if (restrito) aba = 'compras';
+    if (restrito) aba = 'contas';
     aplicarDados(d);
   }, (err) => {
     clearTimeout(demora);
