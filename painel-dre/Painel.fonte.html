@@ -374,6 +374,8 @@ setTimeout(function () {
   let dados = null;
   // Telas que aparecem no menu; a primeira é a que abre.
   const ABAS_ATIVAS = ['contas', 'compras', 'config'];
+  // Aviso de contas pelo Telegram: escondido por enquanto (o código continua no servidor).
+  const MOSTRAR_TELEGRAM = false;
   let aba = ABAS_ATIVAS[0];
   let lojaSel = null;
   let periodoSel = null;
@@ -1383,7 +1385,7 @@ setTimeout(function () {
         <div class="kpi semana"><div class="rotulo">Próximos 7 dias</div><div class="valor num">${dinheiro(soma(daSemana))}</div><div class="detalhe">${daSemana.length} conta${daSemana.length === 1 ? '' : 's'}</div></div>
         <div class="kpi destaque"><div class="rotulo">Total a pagar</div><div class="valor num">${dinheiro(soma(aPagar))}</div><div class="detalhe">${aPagar.length} conta${aPagar.length === 1 ? '' : 's'}</div></div>
       </div>
-      ${tg.ativo || restrito ? '' : `<p class="alerta" style="margin-bottom:16px"><strong>Aviso no Telegram desligado</strong>Ligue em <button class="btn-texto" id="ir-config" style="padding:0">Ajustes</button> para receber as contas do dia no celular.</p>`}
+      ${!MOSTRAR_TELEGRAM || tg.ativo || restrito ? '' : `<p class="alerta" style="margin-bottom:16px"><strong>Aviso no Telegram desligado</strong>Ligue em <button class="btn-texto" id="ir-config" style="padding:0">Ajustes</button> para receber as contas do dia no celular.</p>`}
 
       <div class="cartao">
         <h2>Lançar boleto</h2>
@@ -1678,7 +1680,7 @@ setTimeout(function () {
         <p class="dica" style="margin:8px 0 12px">Para trocar a senha de alguém, toque em Editar, digite a nova senha e salve. Senha em branco mantém a atual. Trocar a senha desconecta a pessoa dos aparelhos onde ela estava.</p>
         <button class="btn btn-azul" id="u-salvar">Salvar usuário</button>
       </div>` : ''}
-      ${cfg.telegram ? (() => { const tg = cfg.telegram; return `
+      ${MOSTRAR_TELEGRAM && cfg.telegram ? (() => { const tg = cfg.telegram; return `
       <div class="cartao" style="max-width:640px" id="cfg-telegram">
         <h2>Aviso de contas no Telegram</h2>
         <p class="dica">Todo dia, no horário escolhido, o robô manda no Telegram as contas vencidas, as que vencem hoje e as de amanhã, com a linha digitável para copiar. Se não houver nada, ele não manda mensagem.</p>

@@ -6,7 +6,7 @@ Endereço do app: **https://pontesgestao.github.io/controle-de-estoque-hot-doogs
 O que a Hot Doogs usa:
 
 - **Contas a pagar:** fotografa o boleto, a IA lê beneficiário, valor, vencimento e linha digitável. Ao abrir o app aparece o quadro **"Para pagar hoje"** com as contas que vencem no dia e as atrasadas, e o botão do menu mostra quantas são.
-- **Aviso diário no Telegram** (opcional): todo dia, na hora escolhida, chega no celular a lista das contas vencidas, de hoje e de amanhã, com a linha digitável para copiar.
+- **Aviso no Telegram:** escondido por enquanto (`MOSTRAR_TELEGRAM = false` em `painel-dre/Painel.fonte.html`).
 - **Notas fiscais:** fotografa a nota, a IA lê os itens e eles entram na planilha (aba Compras).
 
 O painel fica em `painel-dre/` (Apps Script, veja `painel-dre/README.md`) e a tela publicada é `painel.html`.
