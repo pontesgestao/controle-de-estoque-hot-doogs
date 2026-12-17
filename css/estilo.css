@@ -269,3 +269,4 @@ button { cursor: pointer; }
 }
 .busca-produto input:focus { border-color: var(--laranja); }
 .item-categoria { font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--laranja-escuro); margin-bottom: -2px; }
+.voltar-inicio { align-self: flex-start; color: var(--laranja-escuro); font-weight: 800; text-decoration: none; padding: 4px 0; }

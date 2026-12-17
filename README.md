@@ -10,11 +10,13 @@ O que a Hot Doogs usa:
 - **Notas fiscais:** fotografa a nota, a IA lê os itens e eles entram na planilha (aba Compras).
 
 O painel fica em `painel-dre/` (Apps Script, veja `painel-dre/README.md`) e a tela publicada é `painel.html`.
-A contagem de estoque (`contagem.html`) e o cardápio (`cardapio.html`) continuam no código, desligados.
+- **Contagem de estoque** (`contagem.html`, sem login): cozinha e balcão, lista em `js/produtos.js`. A contagem é gravada na planilha pelo **mesmo painel** (abas Resumo e Contagens); não há outro script. No painel, a aba **Contagens** mostra o que acabou.
+
+A página inicial (`index.html`) tem os dois botões: Contagem de estoque e Notas e contas. O cardápio (`cardapio.html`) continua no código, desligado.
 
 ---
 
-## Contagem de estoque (desligada)
+## Contagem de estoque (manual original)
 
 App de contagem de estoque para os gerentes das unidades. Funciona no navegador do celular ou do computador, sem instalar nada.
 

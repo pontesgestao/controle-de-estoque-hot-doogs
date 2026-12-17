@@ -207,6 +207,11 @@
   .cartao.dia h2 small { display: block; font-family: 'Nunito', sans-serif; font-size: .8rem; font-weight: 700; color: var(--suave); margin-top: 2px; }
   .cartao.dia.tem { border: 2px solid var(--laranja); }
   .cartao.dia.livre { border: 2px solid var(--verde); }
+  .lista-acabou { margin: 0; padding-left: 20px; columns: 2 220px; }
+  .lista-acabou li { margin-bottom: 4px; break-inside: avoid; }
+  details.cat-contagem { border-top: 1px solid var(--borda); padding: 10px 0; }
+  details.cat-contagem summary { cursor: pointer; }
+  details.cat-contagem table { margin-top: 8px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -223,6 +228,8 @@
          para ligar uma, acrescente o botão aqui e o nome em ABAS_ATIVAS. -->
     <button role="tab" data-aba="contas">Contas a pagar</button>
     <button role="tab" data-aba="compras">Notas fiscais</button>
+    <button role="tab" data-aba="contagens">Contagens</button>
+    <button type="button" data-link="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/contagem.html">Fazer contagem ↗</button>
     <button role="tab" data-aba="config">Ajustes</button>
   </nav>
 </header>
@@ -373,7 +380,7 @@ setTimeout(function () {
   // ---------- Estado ----------
   let dados = null;
   // Telas que aparecem no menu; a primeira é a que abre.
-  const ABAS_ATIVAS = ['contas', 'compras', 'config'];
+  const ABAS_ATIVAS = ['contas', 'compras', 'contagens', 'config'];
   // Aviso de contas pelo Telegram: escondido por enquanto (o código continua no servidor).
   const MOSTRAR_TELEGRAM = false;
   let aba = ABAS_ATIVAS[0];
@@ -1592,7 +1599,47 @@ setTimeout(function () {
   }
 
   // ----- Contagens -----
+  // Contagens da Hot Doogs: cada contagem com o que acabou (lista de compras)
+  // e o estoque contado. Com a tela Resultado ligada, usa a tela do DRE.
+  let contagemSel = '';
   function telaContagens() {
+    if (ABAS_ATIVAS.includes('resultado')) return telaContagensDre();
+    const cs = dados.contagens.slice().sort((a, b) => b.data.localeCompare(a.data));
+    if (!cs.length) {
+      conteudo.innerHTML = `<div class="cartao vazio">Nenhuma contagem recebida ainda.<br>Quando alguém enviar pelo app de contagem, ela aparece aqui.</div>`;
+      return;
+    }
+    if (!cs.some((c) => c.id === contagemSel)) contagemSel = cs[0].id;
+    const c = cs.find((x) => x.id === contagemSel);
+    const porCat = {};
+    c.itens.forEach((i) => { (porCat[i[0]] = porCat[i[0]] || []).push(i); });
+    const acabou = c.itens.filter((i) => i[2] === 'Contada' && i[3] === 0);
+    const naoContadas = Object.keys(porCat).filter((k) => porCat[k].every((i) => i[2] === 'Não contada'));
+    const qtd = (i) => i[2] === 'Contada' ? (i[3] === 0 ? '<span class="tag erro">acabou</span>' : `<span class="num">${Number(i[3]).toLocaleString('pt-BR', { maximumFractionDigits: 3 })}</span>`)
+      : `<span class="dica">${esc(i[2].toLowerCase())}</span>`;
+    const quando = (x) => `${diaBR(x.data.slice(0, 10))} ${x.data.slice(11, 16)}`;
+    conteudo.innerHTML = `
+      <div class="cartao">
+        <h2>Contagem de estoque</h2>
+        <label class="campo" style="max-width:420px;margin-top:8px">Contagem
+          <select id="sel-contagem">${cs.map((x) => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${quando(x)} · ${esc(x.responsavel || 'sem nome')}</option>`).join('')}</select></label>
+        <p class="dica" style="margin:10px 0 0">${esc(c.loja)} · feita por <strong>${esc(c.responsavel || '—')}</strong> · ${c.itens.filter((i) => i[2] === 'Contada').length} itens contados${naoContadas.length ? ` · não contou: ${naoContadas.map(esc).join(', ')}` : ''}</p>
+      </div>
+      <div class="cartao dia ${acabou.length ? 'tem' : 'livre'}">
+        <h2>${acabou.length ? `Acabou (${acabou.length})` : 'Nada zerado nesta contagem'}</h2>
+        ${acabou.length ? `<p class="dica">Itens marcados como "não tem" ou contados com zero. Use como lista de compras.</p>
+          ${Object.keys(porCat).filter((k) => acabou.some((i) => i[0] === k)).map((k) => `<h3 style="font-size:1rem;margin:12px 0 6px">${esc(k)}</h3>
+            <ul class="lista-acabou">${acabou.filter((i) => i[0] === k).map((i) => `<li>${esc(i[1])}</li>`).join('')}</ul>`).join('')}` : ''}
+      </div>
+      <div class="cartao">
+        <h2>Estoque contado</h2>
+        ${Object.keys(porCat).map((k) => `<details class="cat-contagem"><summary><strong>${esc(k)}</strong> <span class="dica">${porCat[k].filter((i) => i[2] === 'Contada').length} de ${porCat[k].length}</span></summary>
+          <div class="tabela-wrap"><table><tbody>${porCat[k].map((i) => `<tr><td>${esc(i[1])}</td><td class="r">${qtd(i)}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}
+      </div>`;
+    document.getElementById('sel-contagem').onchange = (e) => { contagemSel = e.target.value; render(); };
+  }
+
+  function telaContagensDre() {
     const ign = new Set(dados.ignoradas);
     const cs = dados.contagens.slice().sort((a, b) => b.data.localeCompare(a.data));
     conteudo.innerHTML = `
@@ -1786,7 +1833,7 @@ setTimeout(function () {
   }
 
   // Versão mínima do Codigo.gs (a parte colada no Google) que esta tela usa.
-  const VERSAO_SERVIDOR_MINIMA = 5;
+  const VERSAO_SERVIDOR_MINIMA = 14;
   function avisoAtualizacao() {
     const antigo = document.getElementById('aviso-versao');
     if (antigo) antigo.remove();

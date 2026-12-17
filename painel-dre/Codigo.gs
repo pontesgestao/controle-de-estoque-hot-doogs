@@ -46,7 +46,7 @@ const PASTA_FOTOS = 'Hot Doogs - Notas fiscais';
 
 // Versão desta parte do código (a que fica colada no Google). A tela avisa
 // quando precisa de uma versão mais nova.
-const VERSAO_SERVIDOR = 13;
+const VERSAO_SERVIDOR = 14;
 
 // A tela do painel vem do GitHub a cada abertura, assim as melhorias chegam
 // sem precisar colar nada. Sem conexão com o GitHub, usa a cópia local "Painel".
@@ -71,6 +71,75 @@ function doGet() {
     saida = HtmlService.createHtmlOutputFromFile('Painel');
   }
   return saida.setTitle('Notas e Contas · Hot Doogs').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+// ---------- Contagem de estoque (recebida do app contagem.html) ----------
+// Grava nas abas "Resumo" e "Contagens" da planilha, as mesmas que o painel lê.
+
+const ABA_RESUMO = 'Resumo';
+const CAB_RESUMO = ['Data/hora', 'Unidade', 'Responsável', 'Itens contados', 'Itens zerados', 'Observações',
+  'Início da contagem', 'ID', 'Categorias não contadas'];
+const CAB_CONTAGENS = ['Data/hora', 'Unidade', 'Responsável', 'Categoria', 'Produto', 'Situação',
+  'Forma de contagem', 'Embalagens fechadas', 'Unidades por embalagem', 'Unidades soltas', 'Total (unidades)', 'ID'];
+
+function gravarContagem_(d) {
+  if (!d || !d.id || !d.unidade || !Array.isArray(d.itens) || !d.itens.length || d.itens.length > 2000) {
+    return { ok: false, erro: 'Dados incompletos' };
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = planilha_();
+    const resumo = abaContagem_(ss, ABA_RESUMO, CAB_RESUMO);
+    const contagens = abaContagem_(ss, ABA_CONTAGENS, CAB_CONTAGENS);
+
+    // Se o gerente tocar em "enviar" duas vezes, grava só uma.
+    if (resumo.getRange('H:H').createTextFinder(String(d.id)).matchEntireCell(true).findNext()) return { ok: true, repetido: true };
+
+    const quando = new Date(d.enviadoEm || Date.now());
+    const unidade = texto_(d.unidade), responsavel = texto_(d.responsavel);
+    const numero = function (v) { return v === '' || v == null || !isFinite(Number(v)) ? '' : Number(v); };
+    const linhas = d.itens.map(function (i) {
+      return [quando, unidade, responsavel, texto_(i.categoria), texto_(i.produto), texto_(i.situacao),
+        texto_(i.forma), numero(i.embalagens), numero(i.unidadesPorEmbalagem), numero(i.unidadesSoltas),
+        numero(i.totalUnidades), texto_(d.id)];
+    });
+    contagens.getRange(contagens.getLastRow() + 1, 1, linhas.length, CAB_CONTAGENS.length).setValues(linhas);
+
+    // Produtos que o gerente incluiu na contagem passam a valer para todos os aparelhos.
+    if (Array.isArray(d.produtosIncluidos)) {
+      d.produtosIncluidos.slice(0, 100).forEach(function (p) {
+        if (p && p.categoria && p.produto) criarProduto_({ categoria: String(p.categoria), produto: String(p.produto) });
+      });
+    }
+
+    const contados = d.itens.filter(function (i) { return i.situacao === 'Contada'; });
+    const zerados = contados.filter(function (i) { return Number(i.totalUnidades) === 0; });
+    resumo.appendRow([quando, unidade, responsavel, contados.length, zerados.length, texto_(d.observacoes),
+      d.iniciadoEm ? new Date(d.iniciadoEm) : '', texto_(d.id), texto_((d.categoriasNaoContadas || []).join(', '))]);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function abaContagem_(ss, nome, cabecalho) {
+  let aba = ss.getSheetByName(nome);
+  if (aba) return aba;
+  aba = ss.insertSheet(nome);
+  aba.getRange(1, 1, 1, cabecalho.length).setValues([cabecalho])
+    .setFontWeight('bold').setBackground('#C8231F').setFontColor('#FFFFFF').setWrap(true);
+  aba.setFrozenRows(1);
+  aba.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm');
+  aba.getRange(1, 1, 1, cabecalho.length).createFilter();
+  return aba;
+}
+
+// Produtos criados no painel (ou por um gerente), para o app incluir na lista.
+function produtosParaContagem_() {
+  return linhas_(planilha_(), ABA_PRODUTOS, CAB_PRODUTOS)
+    .filter(function (r) { return r[0] && r[1]; })
+    .map(function (r) { return { categoria: String(r[0]).trim(), produto: String(r[1]).trim() }; });
 }
 
 // ---------- Configuração ----------
@@ -172,6 +241,11 @@ function doPost(e) {
     const pedido = JSON.parse(e && e.postData ? e.postData.contents : '{}');
     if (pedido.acao === 'login') {
       resposta = { ok: true, resultado: entrar_(pedido.usuario, pedido.senha) };
+    } else if (pedido.acao === 'contagem') {
+      // App de contagem (contagem.html): gerentes enviam sem login.
+      resposta = gravarContagem_(pedido.dados);
+    } else if (pedido.acao === 'produtosContagem') {
+      resposta = { ok: true, produtos: produtosParaContagem_() };
     } else {
       const u = conferirToken_(pedido.token);
       CTX = { papel: u.papel, nome: u.nome, usuario: u.usuario, modo: 'senha' };

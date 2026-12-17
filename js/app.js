@@ -46,7 +46,8 @@
   function buscarProdutosNovos() {
     const url = (window.CONFIG.URL_PLANILHA || '').trim();
     if (!url) return Promise.resolve();
-    return fetch(url + (url.includes('?') ? '&' : '?') + 'acao=produtos')
+    // O mesmo endereço do painel Notas e Contas recebe a contagem (sem login).
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'produtosContagem' }) })
       .then((r) => r.json())
       .then((json) => {
         if (!json || !Array.isArray(json.produtos)) return;
@@ -113,7 +114,7 @@
   function porPeso(it) { return it.medida === 'kg'; }
   function unidade(it) { return porPeso(it) ? 'kg' : 'un'; }
 
-  const EMBALAGENS = { caixa: 'caixas', pacote: 'pacotes', fardo: 'fardos', 'pacote grande': 'pacotes grandes' };
+  const EMBALAGENS = { caixa: 'caixas', pacote: 'pacotes', fardo: 'fardos', engradado: 'engradados', 'pacote grande': 'pacotes grandes' };
   function embalagem(it) { return porPeso(it) ? 'pacote' : EMBALAGENS[it.medida] ? it.medida : 'caixa/pacote'; }
   function embalagens(it) { return porPeso(it) ? 'pacotes' : EMBALAGENS[it.medida] || 'caixas/pacotes'; }
 
@@ -201,6 +202,7 @@
 
     app.innerHTML = `
       <section class="inicio">
+        <a class="voltar-inicio" href="./">‹ Início</a>
         <img class="logo" src="img/logo.png" alt="Hot Doogs">
         <div class="faixa-titulo">
           <h1>Contagem de estoque</h1>
@@ -808,7 +810,7 @@
       const resposta = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(dados),
+        body: JSON.stringify({ acao: 'contagem', dados }),
       });
       const json = await resposta.json();
       if (!json.ok) throw new Error(json.erro || 'Erro na planilha');
