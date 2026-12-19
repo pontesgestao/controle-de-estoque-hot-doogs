@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Lista de produtos do app de contagem: entra no catálogo das notas fiscais. -->
+<script src="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/js/produtos.js"></script>
 <style>
   :root {
     --laranja: #C8231F; --laranja-escuro: #8E1712; --laranja-claro: #FFEFB8;
@@ -212,6 +214,16 @@
   details.cat-contagem { border-top: 1px solid var(--borda); padding: 10px 0; }
   details.cat-contagem summary { cursor: pointer; }
   details.cat-contagem table { margin-top: 8px; }
+  .chat { max-width: 760px; }
+  .chat-msgs { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; max-height: 60vh; overflow-y: auto; }
+  .msg { padding: 10px 14px; border-radius: 14px; max-width: 88%; overflow-wrap: anywhere; line-height: 1.45; }
+  .msg.eu { align-self: flex-end; background: var(--laranja); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ia { align-self: flex-start; background: var(--fundo); border: 1px solid var(--borda); border-bottom-left-radius: 4px; }
+  .msg.ia.erro { background: var(--erro-claro); color: var(--erro); }
+  .exemplos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--borda); background: #FFF8DD; border-radius: 99px; padding: 8px 12px; font-weight: 700; font-size: .9rem; cursor: pointer; text-align: left; }
+  .chat-form { display: flex; gap: 8px; align-items: flex-end; }
+  .chat-form textarea { flex: 1; min-width: 0; border: 2px solid var(--borda); border-radius: 12px; padding: 10px; resize: vertical; font-size: 16px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -229,6 +241,7 @@
     <button role="tab" data-aba="contas">Contas a pagar</button>
     <button role="tab" data-aba="compras">Notas fiscais</button>
     <button role="tab" data-aba="contagens">Contagens</button>
+    <button role="tab" data-aba="assistente">💬 Perguntar</button>
     <button type="button" data-link="https://pontesgestao.github.io/controle-de-estoque-hot-doogs/contagem.html">Fazer contagem ↗</button>
     <button role="tab" data-aba="config">Ajustes</button>
   </nav>
@@ -380,7 +393,7 @@ setTimeout(function () {
   // ---------- Estado ----------
   let dados = null;
   // Telas que aparecem no menu; a primeira é a que abre.
-  const ABAS_ATIVAS = ['contas', 'compras', 'contagens', 'config'];
+  const ABAS_ATIVAS = ['contas', 'compras', 'contagens', 'assistente', 'config'];
   // Aviso de contas pelo Telegram: escondido por enquanto (o código continua no servidor).
   const MOSTRAR_TELEGRAM = false;
   let aba = ABAS_ATIVAS[0];
@@ -414,6 +427,10 @@ setTimeout(function () {
     recentes.forEach((c) => c.itens.forEach((it) => {
       const k = chave(it[0], it[1]);
       if (!vistos.has(k)) { vistos.add(k); lista.push({ categoria: it[0], produto: it[1], chave: k }); }
+    }));
+    (window.CATEGORIAS || []).forEach((cat) => cat.itens.forEach((it) => {
+      const k = chave(cat.nome, it.nome);
+      if (!vistos.has(k)) { vistos.add(k); lista.push({ categoria: cat.nome, produto: it.nome, chave: k }); }
     }));
     dados.custos.concat(dados.produtosNovos || []).forEach((c) => {
       const k = chave(c.categoria, c.produto);
@@ -560,7 +577,7 @@ setTimeout(function () {
     if (!ABAS_ATIVAS.includes(aba)) aba = ABAS_ATIVAS[0];
     if (restrito && dados && !ABAS_RESTRITO.includes(aba)) aba = 'contas';
     if (dados) prepararCustos();
-    ({ resultado: telaResultado, compras: telaCompras, despesas: telaDespesas, contas: telaContas, custos: telaCustos, contagens: telaContagens, config: telaConfig })[aba]();
+    ({ resultado: telaResultado, compras: telaCompras, despesas: telaDespesas, contas: telaContas, custos: telaCustos, contagens: telaContagens, assistente: telaAssistente, config: telaConfig })[aba]();
   }
 
   // ----- Resultado -----
@@ -1253,7 +1270,7 @@ setTimeout(function () {
         <label class="campo" id="np-nova-cat" hidden>Nome da nova categoria<input type="text" id="np-categoria-nova"></label>
         <label class="campo">Nome do produto<input type="text" id="np-nome" value="${esc(sug.nome)}"></label>
         <p class="dica">Se o produto for contado por peso (carne, frios, hortifrúti), termine o nome com <strong>(kg)</strong>. Ex.: Cupim (kg).</p>
-        <p class="alerta">Para o estoque deste produto ser contado nas lojas, ele também precisa entrar no app de contagem.</p>
+        <p class="dica">Antes de criar, confira se o produto já não está na lista (ex.: "OLEO COCAMA 900ML" é o produto <strong>Óleo</strong>). O produto criado também passa a aparecer na contagem de estoque.</p>
         <div class="botoes-dialogo">
           <button class="btn btn-azul" value="ok" id="np-ok">Criar produto</button>
           <button class="btn btn-texto" value="cancelar">Cancelar</button>
@@ -1670,6 +1687,53 @@ setTimeout(function () {
     });
   }
 
+  // ----- Assistente: perguntas sobre compras, contas e contagens -----
+  const conversa = []; // { pergunta, resposta, erro } desta aba (some ao recarregar)
+  let perguntando = false;
+  const EXEMPLOS = ['Quanto gastei de óleo este mês?', 'Quanto gastei de óleo nos últimos 7 dias?', 'Quais contas vencem esta semana?',
+    'O que acabou na última contagem?', 'Qual fornecedor mais recebeu este mês?'];
+  // Texto da IA: escapa tudo e só transforma **negrito** e quebras de linha.
+  const formatarResposta = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  function telaAssistente() {
+    conteudo.innerHTML = `
+      <div class="cartao chat">
+        <h2>Pergunte sobre as compras, contas e estoque</h2>
+        <p class="dica">A IA consulta as notas fiscais, os boletos e as contagens lançados no app. Confira os números importantes.</p>
+        <div class="chat-msgs" id="chat-msgs">
+          ${conversa.length ? conversa.map((m) => `<div class="msg eu">${esc(m.pergunta)}</div>
+            ${m.resposta == null ? '<div class="msg ia"><span class="carregando escuro"></span> Consultando…</div>'
+              : `<div class="msg ia ${m.erro ? 'erro' : ''}">${formatarResposta(m.resposta)}</div>`}`).join('')
+          : `<div class="exemplos">${EXEMPLOS.map((e) => `<button type="button" class="chip" data-exemplo="${esc(e)}">${esc(e)}</button>`).join('')}</div>`}
+        </div>
+        <form id="chat-form" class="chat-form">
+          <textarea id="chat-texto" rows="2" placeholder="Ex.: quanto gastei de salsicha em novembro?" ${perguntando ? 'disabled' : ''}></textarea>
+          <button class="btn btn-primario" type="submit" ${perguntando ? 'disabled' : ''}>Perguntar</button>
+        </form>
+        ${conversa.length && !perguntando ? '<button type="button" class="btn btn-texto" id="chat-limpar">Começar outra conversa</button>' : ''}
+      </div>`;
+    const msgs = document.getElementById('chat-msgs');
+    msgs.scrollTop = msgs.scrollHeight;
+    const enviarPergunta = async (texto) => {
+      texto = texto.trim();
+      if (!texto || perguntando) return;
+      const historico = conversa.filter((m) => m.resposta != null && !m.erro).map((m) => ({ pergunta: m.pergunta, resposta: m.resposta }));
+      const m = { pergunta: texto, resposta: null };
+      conversa.push(m); perguntando = true;
+      if (aba === 'assistente') render();
+      try { m.resposta = (await chamar('perguntarAssistente', texto, historico)).resposta; }
+      catch (err) { m.resposta = String(err && err.message || err); m.erro = true; }
+      perguntando = false;
+      if (aba === 'assistente') render();
+    };
+    document.getElementById('chat-form').onsubmit = (e) => { e.preventDefault(); enviarPergunta(document.getElementById('chat-texto').value); };
+    document.getElementById('chat-texto').onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarPergunta(e.target.value); }
+    };
+    conteudo.querySelectorAll('[data-exemplo]').forEach((b) => { b.onclick = () => enviarPergunta(b.dataset.exemplo); });
+    const limpar = document.getElementById('chat-limpar');
+    if (limpar) limpar.onclick = () => { conversa.length = 0; render(); };
+  }
+
   // ----- Configurações -----
   async function telaConfig() {
     conteudo.innerHTML = '<div class="vazio"><span class="carregando escuro"></span></div>';
@@ -1833,7 +1897,7 @@ setTimeout(function () {
   }
 
   // Versão mínima do Codigo.gs (a parte colada no Google) que esta tela usa.
-  const VERSAO_SERVIDOR_MINIMA = 14;
+  const VERSAO_SERVIDOR_MINIMA = 15;
   function avisoAtualizacao() {
     const antigo = document.getElementById('aviso-versao');
     if (antigo) antigo.remove();
@@ -1851,7 +1915,7 @@ setTimeout(function () {
   // Quem não é o responsável pelo painel (dono ou editor do projeto no
   // Google) não vê a aba Configurações e o painel abre direto em Compras.
   let restrito = false;
-  const ABAS_RESTRITO = ['contas', 'compras'];
+  const ABAS_RESTRITO = ['contas', 'compras', 'assistente'];
   let erroAoCarregar = '';
   function aplicarPapel(cfg) {
     restrito = !!(cfg && cfg.podeConfigurar === false);

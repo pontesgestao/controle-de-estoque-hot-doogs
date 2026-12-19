@@ -46,7 +46,7 @@ const PASTA_FOTOS = 'Hot Doogs - Notas fiscais';
 
 // Versão desta parte do código (a que fica colada no Google). A tela avisa
 // quando precisa de uma versão mais nova.
-const VERSAO_SERVIDOR = 14;
+const VERSAO_SERVIDOR = 15;
 
 // A tela do painel vem do GitHub a cada abertura, assim as melhorias chegam
 // sem precisar colar nada. Sem conexão com o GitHub, usa a cópia local "Painel".
@@ -203,6 +203,7 @@ const FUNCOES = {
   lerNota: 'compras', salvarCompra: 'compras', excluirCompra: 'compras',
   lerDespesa: 'compras', salvarDespesa: 'compras', excluirDespesa: 'compras',
   lerBoleto: 'compras', salvarContas: 'compras', marcarContaPaga: 'compras', excluirConta: 'compras',
+  perguntarAssistente: 'compras',
   salvarConfig: 'admin', salvarFaturamento: 'admin', salvarCusto: 'admin', alternarContagemIgnorada: 'admin',
   conectarTelegram: 'admin', adicionarChatTelegram: 'admin', desconectarTelegram: 'admin', ativarAvisoDiario: 'admin',
   testarTelegram: 'admin', salvarUsuario: 'admin', removerUsuario: 'admin',
@@ -224,6 +225,7 @@ const IMPLEMENTACAO = {
   carregarCardapio: function () { return carregarCardapio_(); }, salvarItemCardapio: salvarItemCardapio_,
   excluirItemCardapio: excluirItemCardapio_, salvarConfigCardapio: salvarConfigCardapio_, historicoCardapio: historicoCardapio_,
   salvarInsumo: salvarInsumo_, excluirInsumo: excluirInsumo_, salvarFicha: salvarFicha_,
+  perguntarAssistente: perguntarAssistente_,
 };
 
 /** Chamada pela tela aberta no link do Google (google.script.run). */
@@ -1405,6 +1407,214 @@ function chamarIA_(instrucoes, conteudo, esquema, oQue) {
 
   const texto = (json.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
   return JSON.parse(texto);
+}
+
+// ---------- Assistente (perguntas sobre compras, contas e contagens) ----------
+// O Claude escolhe as consultas (ferramentas abaixo); as somas são feitas aqui,
+// no servidor, para os valores saírem exatos.
+
+const INSTRUCOES_ASSISTENTE =
+  'Você é o assistente do painel de compras, contas a pagar e estoque da Hot Doogs, uma lanchonete de cachorro-quente. ' +
+  'Responde em português do Brasil, com linguagem simples, para quem não é da área financeira.\n\n' +
+  'Os dados estão na planilha da loja e você só os vê pelas ferramentas:\n' +
+  '- buscar_compras: itens das notas fiscais lançadas (data, fornecedor, produto, descrição na nota, quantidade, valor). ' +
+  'Os totais já vêm somados: use-os, não some de cabeça.\n' +
+  '- buscar_contas: boletos e contas a pagar (vencimento, beneficiário, valor, se está paga).\n' +
+  '- ver_contagem: uma contagem de estoque (o que tinha de cada produto e o que acabou).\n' +
+  '- listar_produtos: nomes de produtos e categorias usados nas compras e na contagem.\n\n' +
+  'Regras:\n' +
+  '- Sempre consulte antes de responder com números; nunca invente valores.\n' +
+  '- Para um produto ("óleo"), busque por um termo curto, sem acento se quiser; a busca já ignora acentos e maiúsculas. ' +
+  'Se vierem produtos diferentes (ex.: óleo de cozinha e óleo para fritadeira), diga o total de cada um e o total geral.\n' +
+  '- Períodos: "este mês" vai do dia 1 até hoje; "semana" são os últimos 7 dias, a não ser que a pessoa diga outra coisa. Diga sempre o período usado, com datas.\n' +
+  '- Valores em reais no formato R$ 1.234,56. Datas como 05/12/2026.\n' +
+  '- Respostas curtas: primeiro o número que foi perguntado, depois no máximo alguns detalhes úteis (por fornecedor, por mês, preço médio).\n' +
+  '- Se não encontrar nada, diga isso e sugira o que pode ter acontecido (nota ainda não lançada, produto com outro nome).\n' +
+  '- Você só lê os dados: não consegue lançar, mudar nem apagar nada. Se pedirem, explique onde fazer no app.';
+
+const FERRAMENTAS_ASSISTENTE = [
+  { name: 'buscar_compras', strict: true,
+    description: 'Busca itens das notas fiscais lançadas. Devolve o total em reais e em unidades, totais por mês, por produto e por fornecedor, e até 120 itens (os mais recentes).',
+    input_schema: { type: 'object', additionalProperties: false, required: ['termo', 'de', 'ate', 'fornecedor'],
+      properties: {
+        termo: { type: 'string', description: 'Parte do nome do produto, da descrição na nota ou da categoria. Vazio = todos.' },
+        de: { type: 'string', description: 'Data inicial AAAA-MM-DD (inclusive). Vazio = sem limite.' },
+        ate: { type: 'string', description: 'Data final AAAA-MM-DD (inclusive). Vazio = sem limite.' },
+        fornecedor: { type: 'string', description: 'Parte do nome do fornecedor. Vazio = todos.' } } } },
+  { name: 'buscar_contas', strict: true,
+    description: 'Busca contas a pagar (boletos). Devolve o total, a contagem e até 120 contas.',
+    input_schema: { type: 'object', additionalProperties: false, required: ['situacao', 'de', 'ate', 'termo'],
+      properties: {
+        situacao: { type: 'string', enum: ['todas', 'a_pagar', 'pagas', 'vencidas'] },
+        de: { type: 'string', description: 'Vencimento a partir de AAAA-MM-DD. Vazio = sem limite.' },
+        ate: { type: 'string', description: 'Vencimento até AAAA-MM-DD. Vazio = sem limite.' },
+        termo: { type: 'string', description: 'Parte do beneficiário ou da descrição. Vazio = todas.' } } } },
+  { name: 'ver_contagem', strict: true,
+    description: 'Mostra uma contagem de estoque: a mais recente até a data pedida. Lista o que acabou e a quantidade de cada produto contado.',
+    input_schema: { type: 'object', additionalProperties: false, required: ['ate'],
+      properties: { ate: { type: 'string', description: 'AAAA-MM-DD: usa a última contagem feita até este dia. Vazio = a mais recente.' } } } },
+  { name: 'listar_produtos', strict: true,
+    description: 'Lista as categorias e os produtos que aparecem nas compras e nas contagens.',
+    input_schema: { type: 'object', additionalProperties: false, required: [], properties: {} } },
+];
+
+function perguntarAssistente_(pergunta, historico) {
+  pergunta = String(pergunta || '').trim().slice(0, 2000);
+  if (!pergunta) throw new Error('Escreva a sua pergunta.');
+  const chave = props_().getProperty('ANTHROPIC_API_KEY');
+  if (!chave) throw new Error('Cadastre a chave da API na aba Ajustes.');
+  const ss = planilha_();
+  const tz = ss.getSpreadsheetTimeZone();
+  const hoje = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const semana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(hoje + 'T12:00:00').getDay()];
+
+  // A conversa anterior vai como texto na mensagem nova (cada pergunta é um pedido novo à API).
+  const anteriores = (Array.isArray(historico) ? historico : []).slice(-6).map(function (h) {
+    return 'Pergunta: ' + String(h && h.pergunta || '').slice(0, 1000) + '\nResposta: ' + String(h && h.resposta || '').slice(0, 2000);
+  }).join('\n\n');
+  const messages = [{ role: 'user', content: 'Hoje é ' + semana + ', ' + hoje + '.' +
+    (anteriores ? '\n\nConversa até agora:\n' + anteriores : '') + '\n\nPergunta: ' + pergunta }];
+
+  const dados = dadosAssistente_(ss, tz);
+  for (let volta = 0; volta < 8; volta++) {
+    const json = chamarClaude_(chave, {
+      model: MODELO_IA,
+      max_tokens: 16000,
+      output_config: { effort: 'low' },
+      fallbacks: 'default',
+      system: INSTRUCOES_ASSISTENTE,
+      tools: FERRAMENTAS_ASSISTENTE,
+      messages: messages,
+    });
+    if (json.stop_reason === 'refusal') return { resposta: 'Não consegui responder a esta pergunta. Tente perguntar de outro jeito.' };
+    messages.push({ role: 'assistant', content: json.content });
+    const usos = (json.content || []).filter(function (b) { return b.type === 'tool_use'; });
+    if (json.stop_reason !== 'tool_use' || !usos.length) {
+      const texto = (json.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
+      if (json.stop_reason === 'max_tokens' && !texto) throw new Error('A resposta ficou longa demais. Pergunte de forma mais específica.');
+      return { resposta: texto || 'Não encontrei uma resposta. Tente perguntar de outro jeito.' };
+    }
+    messages.push({ role: 'user', content: usos.map(function (u) {
+      let saida, erro = false;
+      try { saida = ferramentaAssistente_(u.name, u.input || {}, dados); }
+      catch (e) { saida = { erro: String(e && e.message || e) }; erro = true; }
+      return { type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(saida), is_error: erro };
+    }) });
+  }
+  return { resposta: 'A pergunta precisou de consultas demais. Tente dividir em perguntas menores.' };
+}
+
+function chamarClaude_(chave, corpo) {
+  const resposta = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-api-key': chave, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
+    payload: JSON.stringify(corpo),
+    muteHttpExceptions: true,
+  });
+  const status = resposta.getResponseCode();
+  const json = JSON.parse(resposta.getContentText() || '{}');
+  if (status === 200) return json;
+  if (status === 401) throw new Error('Chave da API inválida. Confira em Ajustes.');
+  if (status === 429 || status === 529) throw new Error('Serviço da IA ocupado no momento. Tente de novo em instantes.');
+  throw new Error('Erro no assistente: ' + (json.error && json.error.message ? json.error.message : 'HTTP ' + status));
+}
+
+// Lê as abas uma vez por pergunta.
+function dadosAssistente_(ss, tz) {
+  const dia = function (d) { return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : String(d || '').slice(0, 10); };
+  const compras = linhas_(ss, ABA_COMPRAS, CAB_COMPRAS).filter(function (r) { return r[0]; }).map(function (r) {
+    return { dia: dia(r[1]), fornecedor: String(r[3]), documento: String(r[4]), descricao: String(r[5]), categoria: String(r[6]),
+      produto: String(r[7]), situacao: String(r[8]), unidades: num_(r[11]), valor: num_(r[12]) };
+  });
+  const contas = linhas_(ss, ABA_CONTAS, CAB_CONTAS).filter(function (r) { return r[0]; }).map(function (r) {
+    return { vencimento: dia(r[1]), beneficiario: String(r[2]), descricao: String(r[3]), valor: num_(r[4]),
+      paga: String(r[6]) === 'Paga', pagoEm: dia(r[7]) };
+  });
+  const contagens = {};
+  ss.getSheets().forEach(function (aba) {
+    if (aba.getName() !== ABA_CONTAGENS || aba.getLastRow() < 2) return;
+    lerContagens_(aba.getDataRange().getValues(), function (d) { return d instanceof Date ? Utilities.formatDate(d, tz, "yyyy-MM-dd'T'HH:mm") : String(d || ''); })
+      .forEach(function (c) { contagens[c.id] = c; });
+  });
+  return { compras: compras, contas: contas, contagens: Object.keys(contagens).map(function (k) { return contagens[k]; }),
+    hoje: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd') };
+}
+
+function semAcento_(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function dataValida_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? String(s) : ''; }
+function centavos_(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+
+function ferramentaAssistente_(nome, ent, dados) {
+  const de = dataValida_(ent.de), ate = dataValida_(ent.ate);
+  const termo = semAcento_(ent.termo).trim();
+  if (nome === 'buscar_compras') {
+    const forn = semAcento_(ent.fornecedor).trim();
+    const itens = dados.compras.filter(function (c) {
+      if (de && c.dia < de) return false;
+      if (ate && c.dia > ate) return false;
+      if (forn && semAcento_(c.fornecedor).indexOf(forn) < 0) return false;
+      return !termo || semAcento_(c.produto + ' ' + c.descricao + ' ' + c.categoria).indexOf(termo) >= 0;
+    }).sort(function (a, b) { return b.dia.localeCompare(a.dia); });
+    const somar = function (chaveDe) {
+      const g = {};
+      itens.forEach(function (c) {
+        const k = chaveDe(c) || '(sem nome)';
+        g[k] = g[k] || { valor: 0, unidades: 0, itens: 0 };
+        g[k].valor += c.valor || 0; g[k].unidades += c.unidades || 0; g[k].itens++;
+      });
+      Object.keys(g).forEach(function (k) { g[k].valor = centavos_(g[k].valor); g[k].unidades = centavos_(g[k].unidades); });
+      return g;
+    };
+    return {
+      periodo: { de: de || 'início', ate: ate || 'hoje' }, itens_encontrados: itens.length,
+      total_reais: centavos_(itens.reduce(function (s, c) { return s + (c.valor || 0); }, 0)),
+      total_unidades: centavos_(itens.reduce(function (s, c) { return s + (c.unidades || 0); }, 0)),
+      por_mes: somar(function (c) { return c.dia.slice(0, 7); }),
+      por_produto: somar(function (c) { return c.situacao === 'Fora do estoque' ? c.descricao + ' (fora do estoque)' : c.produto; }),
+      por_fornecedor: somar(function (c) { return c.fornecedor; }),
+      itens: itens.slice(0, 120).map(function (c) {
+        return { dia: c.dia, fornecedor: c.fornecedor, nota: c.documento, produto: c.produto || '(fora do estoque)',
+          descricao_na_nota: c.descricao, unidades: c.unidades, valor: centavos_(c.valor) };
+      }),
+    };
+  }
+  if (nome === 'buscar_contas') {
+    const sit = ent.situacao || 'todas';
+    const lista = dados.contas.filter(function (c) {
+      if (de && c.vencimento < de) return false;
+      if (ate && c.vencimento > ate) return false;
+      if (sit === 'a_pagar' && c.paga) return false;
+      if (sit === 'pagas' && !c.paga) return false;
+      if (sit === 'vencidas' && (c.paga || c.vencimento >= dados.hoje)) return false;
+      return !termo || semAcento_(c.beneficiario + ' ' + c.descricao).indexOf(termo) >= 0;
+    }).sort(function (a, b) { return a.vencimento.localeCompare(b.vencimento); });
+    return { contas_encontradas: lista.length, total_reais: centavos_(lista.reduce(function (s, c) { return s + (c.valor || 0); }, 0)),
+      contas: lista.slice(0, 120).map(function (c) {
+        return { vencimento: c.vencimento, beneficiario: c.beneficiario, descricao: c.descricao, valor: centavos_(c.valor),
+          situacao: c.paga ? 'paga' + (c.pagoEm ? ' em ' + c.pagoEm : '') : (c.vencimento < dados.hoje ? 'vencida' : 'a pagar') };
+      }) };
+  }
+  if (nome === 'ver_contagem') {
+    const cs = dados.contagens.filter(function (c) { return !ate || c.data.slice(0, 10) <= ate; })
+      .sort(function (a, b) { return b.data.localeCompare(a.data); });
+    if (!cs.length) return { aviso: 'Nenhuma contagem encontrada até esta data.' };
+    const c = cs[0];
+    return { data: c.data, loja: c.loja, feita_por: c.responsavel, total_de_contagens_ate_a_data: cs.length,
+      acabou: c.itens.filter(function (i) { return i[2] === 'Contada' && i[3] === 0; }).map(function (i) { return i[0] + ' · ' + i[1]; }),
+      nao_contados: c.itens.filter(function (i) { return i[2] === 'Não contada'; }).length,
+      quantidades: c.itens.filter(function (i) { return i[2] === 'Contada'; }).map(function (i) { return { categoria: i[0], produto: i[1], quantidade: i[3] }; }) };
+  }
+  if (nome === 'listar_produtos') {
+    const g = {};
+    const add = function (cat, prod) { if (cat && prod) { g[cat] = g[cat] || {}; g[cat][prod] = true; } };
+    dados.compras.forEach(function (c) { add(c.categoria, c.produto); });
+    dados.contagens.forEach(function (c) { c.itens.forEach(function (i) { add(i[0], i[1]); }); });
+    const r = {};
+    Object.keys(g).forEach(function (k) { r[k] = Object.keys(g[k]).sort(); });
+    return r;
+  }
+  throw new Error('Ferramenta desconhecida: ' + nome);
 }
 
 // Fotos e PDFs no formato que a API do Claude recebe.

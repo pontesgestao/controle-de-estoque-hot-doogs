@@ -7,7 +7,8 @@ O que a Hot Doogs usa:
 
 - **Contas a pagar:** fotografa o boleto, a IA lê beneficiário, valor, vencimento e linha digitável. Ao abrir o app aparece o quadro **"Para pagar hoje"** com as contas que vencem no dia e as atrasadas, e o botão do menu mostra quantas são.
 - **Aviso no Telegram:** escondido por enquanto (`MOSTRAR_TELEGRAM = false` em `painel-dre/Painel.fonte.html`).
-- **Notas fiscais:** fotografa a nota, a IA lê os itens e eles entram na planilha (aba Compras).
+- **Notas fiscais:** fotografa a nota, a IA lê os itens e eles entram na planilha (aba Compras). A lista de produtos inclui os da contagem (`js/produtos.js`).
+- **💬 Perguntar:** assistente (Claude) que responde sobre compras, contas e contagens. Ele consulta a planilha por ferramentas e as somas são feitas no servidor.
 
 O painel fica em `painel-dre/` (Apps Script, veja `painel-dre/README.md`) e a tela publicada é `painel.html`.
 - **Contagem de estoque** (`contagem.html`, sem login): cozinha e balcão, lista em `js/produtos.js`. A contagem é gravada na planilha pelo **mesmo painel** (abas Resumo e Contagens); não há outro script. No painel, a aba **Contagens** mostra o que acabou.
